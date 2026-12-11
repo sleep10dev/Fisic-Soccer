@@ -1,0 +1,20 @@
+{
+  "id": "01_esmeralda",
+  "name": "Esmeralda",
+  "skin_srgb": "#E7B48B",
+  "shirt_a_srgb": "#10C08A",
+  "shirt_b_srgb": "#F4F7F0",
+  "pattern": "stripes",
+  "sleeve": "short",
+  "shorts_srgb": "#0B2B2E",
+  "socks_srgb": "#10C08A",
+  "boots_srgb": "#101418",
+  "triangles_per_material": {
+    "shorts": 696,
+    "shirt_a": 1369,
+    "shirt_b": 1207,
+    "skin": 5152,
+    "socks": 1272,
+    "boots": 1336
+  }
+}

@@ -1,0 +1,15 @@
+Free Rizz Wizards Mannequin - License
+(c) 2026 Rizz Wizards Studios
+This pack is free, under the same licence as our paid packs.
+
+You MAY:
+  - Use this model in personal and commercial games and projects (games, apps, videos, renders, prototypes).
+  - Modify it freely: recolour, cut up, combine, rework.
+  - Use the animations with this model or retargeted to your own characters.
+
+You may NOT:
+  - Resell or redistribute the model as an asset, on its own or inside another asset pack or library,
+    whether changed or not. (Shipping it inside a game or project is fine; selling or giving away the
+    model files themselves is not.)
+
+Credit is appreciated but not required. If you'd like to credit: "Models by Rizz Wizards Studios".

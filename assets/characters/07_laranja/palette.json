@@ -1,0 +1,19 @@
+{
+  "id": "07_laranja",
+  "name": "Laranja",
+  "skin_srgb": "#A66A42",
+  "shirt_a_srgb": "#FF7A1A",
+  "shirt_b_srgb": "#16202B",
+  "pattern": "solid",
+  "sleeve": "short",
+  "shorts_srgb": "#16202B",
+  "socks_srgb": "#FF7A1A",
+  "boots_srgb": "#111417",
+  "triangles_per_material": {
+    "shorts": 696,
+    "shirt_a": 2576,
+    "skin": 5152,
+    "socks": 1272,
+    "boots": 1336
+  }
+}

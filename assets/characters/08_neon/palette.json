@@ -1,0 +1,20 @@
+{
+  "id": "08_neon",
+  "name": "Neon",
+  "skin_srgb": "#5A3524",
+  "shirt_a_srgb": "#101418",
+  "shirt_b_srgb": "#19E0C0",
+  "pattern": "stripes",
+  "sleeve": "long",
+  "shorts_srgb": "#101418",
+  "socks_srgb": "#19E0C0",
+  "boots_srgb": "#0B0E10",
+  "triangles_per_material": {
+    "shorts": 696,
+    "shirt_a": 2193,
+    "shirt_b": 1655,
+    "skin": 3880,
+    "socks": 1272,
+    "boots": 1336
+  }
+}

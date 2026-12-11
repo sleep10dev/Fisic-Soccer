@@ -1,0 +1,19 @@
+{
+  "id": "02_coral",
+  "name": "Coral",
+  "skin_srgb": "#C98A5E",
+  "shirt_a_srgb": "#E1482E",
+  "shirt_b_srgb": "#F6EFE4",
+  "pattern": "solid",
+  "sleeve": "long",
+  "shorts_srgb": "#F5F2EA",
+  "socks_srgb": "#E1482E",
+  "boots_srgb": "#141414",
+  "triangles_per_material": {
+    "shorts": 696,
+    "shirt_a": 3848,
+    "skin": 3880,
+    "socks": 1272,
+    "boots": 1336
+  }
+}

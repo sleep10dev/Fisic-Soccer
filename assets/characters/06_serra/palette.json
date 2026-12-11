@@ -1,0 +1,20 @@
+{
+  "id": "06_serra",
+  "name": "Serra",
+  "skin_srgb": "#F1C7A5",
+  "shirt_a_srgb": "#F7F7F2",
+  "shirt_b_srgb": "#1E7A46",
+  "pattern": "halves",
+  "sleeve": "long",
+  "shorts_srgb": "#F7F7F2",
+  "socks_srgb": "#1E7A46",
+  "boots_srgb": "#121417",
+  "triangles_per_material": {
+    "shorts": 696,
+    "shirt_a": 1932,
+    "shirt_b": 1916,
+    "skin": 3880,
+    "socks": 1272,
+    "boots": 1336
+  }
+}

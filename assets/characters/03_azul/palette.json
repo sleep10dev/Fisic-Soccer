@@ -1,0 +1,20 @@
+{
+  "id": "03_azul",
+  "name": "Azul",
+  "skin_srgb": "#8C5A3C",
+  "shirt_a_srgb": "#2760DB",
+  "shirt_b_srgb": "#F2F6FF",
+  "pattern": "stripes",
+  "sleeve": "short",
+  "shorts_srgb": "#122B5C",
+  "socks_srgb": "#F2F6FF",
+  "boots_srgb": "#0F1216",
+  "triangles_per_material": {
+    "shorts": 696,
+    "shirt_a": 1369,
+    "shirt_b": 1207,
+    "skin": 5152,
+    "socks": 1272,
+    "boots": 1336
+  }
+}

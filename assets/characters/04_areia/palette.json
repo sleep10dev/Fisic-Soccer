@@ -1,0 +1,19 @@
+{
+  "id": "04_areia",
+  "name": "Areia",
+  "skin_srgb": "#6B4229",
+  "shirt_a_srgb": "#F2C94C",
+  "shirt_b_srgb": "#1B1F24",
+  "pattern": "solid",
+  "sleeve": "long",
+  "shorts_srgb": "#1B1F24",
+  "socks_srgb": "#F2C94C",
+  "boots_srgb": "#131518",
+  "triangles_per_material": {
+    "shorts": 696,
+    "shirt_a": 3848,
+    "skin": 3880,
+    "socks": 1272,
+    "boots": 1336
+  }
+}
