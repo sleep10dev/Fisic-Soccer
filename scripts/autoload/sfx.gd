@@ -8,6 +8,7 @@ var _pool_index := 0
 var _bank: Dictionary = {}
 var _crowd: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
+var _crowd_energy := 0.0
 
 
 func _ready() -> void:
@@ -37,7 +38,21 @@ func _ready() -> void:
 func set_bus_levels() -> void:
 	if not is_instance_valid(_crowd):
 		return
-	_crowd.volume_db = linear_to_db(maxf(Settings.crowd_volume, 0.0001)) - 6.0
+	var level: float = Settings.crowd_volume * (1.0 + 0.6 * _crowd_energy)
+	_crowd.volume_db = linear_to_db(maxf(level, 0.0001)) - 6.0
+
+
+## Pushes the crowd volume up on big moments; it decays on its own.
+func set_crowd_energy(value: float) -> void:
+	_crowd_energy = maxf(_crowd_energy, clampf(value, 0.0, 1.0))
+	set_bus_levels()
+
+
+func _process(delta: float) -> void:
+	if _crowd_energy <= 0.0:
+		return
+	_crowd_energy = maxf(0.0, _crowd_energy - delta * 0.34)
+	set_bus_levels()
 
 
 func play(name: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:

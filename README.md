@@ -42,22 +42,25 @@ corrida, X carrinho, Tab trocar, Esc pausa.
   com perseguição com predição, marcação, pressão, passe, finalização, defesa de
   goleiro com mergulho e três níveis de dificuldade (reação, precisão, agressão).
 - **Regras**: dois tempos configuráveis (2/3/5 min), kickoff, gol, lateral,
-  escanteio, tiro de meta, intervalo com troca de lado, placar, posse, finalizações
-  e passes no resumo final.
+  escanteio, tiro de meta, intervalo com troca de lado, placar, posse, finalizações,
+  passes e desarmes no resumo final.
 - **Câmera**: acompanha o jogador e a bola, amortecida, com zoom dinâmico,
   distância/altura ajustáveis e tremor em gols e carrinhos.
 - **Interface**: HUD (placar, relógio, energia, posse, avisos), menus completos,
   pausa, resultado, tutorial e ajustes persistentes (`user://settings.cfg`).
 - **Controles touch**: multitouch real (analógico + botões simultâneos), feedback
   visual, vibração opcional, opacidade/escala, canhoto e layout arrastável.
-- **Ragdoll**: cada jogador monta sob demanda um rig de 11 corpos rígidos e 9 juntas
-  (pelve, tronco, cabeça, braços, antebraços, coxas e canelas) em
-  `scripts/entities/ragdoll.gd`. Modelo low-poly facetado com elmos/joelhos
-  segmentados, faixas de uniforme e número nas costas (`scripts/world/lowpoly.gd`). Ele
+- **Ragdoll**: cada jogador monta sob demanda um rig de 7 corpos rígidos e 6 juntas
+  (pelve, tronco, cabeça, braços e pernas) em `scripts/entities/ragdoll.gd`. Ele
   substitui o corpo em carrinhos, choques acima de ~8,6 m/s e dives: os corpos
   tombam com impulso, colidem com gramado e bola, e o jogador se levanta depois.
   A cápsula de gameplay fica desativada durante a queda e volta ao levantar.
+- **Defesa**: chutes rápidos são interceptados por varredura do deslocamento da bola
+  no frame, então nada atravessa o corpo de um jogador. Goleiros espalmam para
+  longe do gol (inclusive durante o mergulho) e zagueiros bloqueiam com o corpo.
+  Traves e travessão têm colisão própria e som de impacto.
 - **Áudio**: síntese procedural (chute, passe, apito, gol, trave, carrinho, torcida).
+  A torcida sobe de volume em cada gol e volta ao normal em seguida.
 
 ## Estrutura
 
@@ -115,6 +118,14 @@ godot --headless --path . --export-release "Android" build/FisicSoccer-release.a
   `_aggression`) e `scripts/autoload/teams.gd` (formação).
 - Câmera: `scripts/world/camera_rig.gd` (distância, altura, amortecimento, FOV).
 - Layout dos controles: `scripts/autoload/settings.gd` (`DEFAULT_LAYOUT`).
+
+## Estado atual
+
+- Núcleo jogável completo: menu, partida 5x5, pausa, resultado e ajustes persistentes.
+- Simulação de partida inteira disponível em `tests/sim_test.tscn` (IA x IA, headless).
+- Controle de versão: use `git init` — o `.gitignore` já cobre `.godot/`, `build/` e `shots/`.
+- Próximos passos sugeridos: replay do gol, substituições, campeonato offline,
+  exportação assinada do APK de release.
 
 ## Originalidade
 
