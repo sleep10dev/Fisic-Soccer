@@ -1,0 +1,117 @@
+class_name Ball
+extends RigidBody3D
+## Free physics ball: rolling friction, spin curve, bounces. Never parented to players.
+
+const RADIUS := 0.16
+
+var in_play := true
+var last_touch_team := -1
+var last_touch: Node = null
+var _spin_curve := 1.0
+var _last_bounce := 0.0
+
+
+func _ready() -> void:
+	mass = 0.44
+	gravity_scale = 1.25
+	linear_damp = 0.10
+	angular_damp = 0.55
+	continuous_cd = true
+	contact_monitor = true
+	max_contacts_reported = 4
+	collision_layer = 4
+	collision_mask = 1 | 8
+
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = RADIUS
+	shape.shape = sphere
+	add_child(shape)
+
+	var phys := PhysicsMaterial.new()
+	phys.bounce = 0.56
+	phys.friction = 0.42
+	physics_material_override = phys
+
+	var visual := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = RADIUS
+	mesh.height = RADIUS * 2.0
+	mesh.radial_segments = 20
+	mesh.rings = 10
+	visual.mesh = mesh
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/entities/ball.gdshader")
+	visual.material_override = mat
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(visual)
+
+	var listener := AudioStreamPlayer3D.new()
+	listener.name = "Bounce"
+	add_child(listener)
+
+
+func kick(direction: Vector3, power: float, lift: float, spin: float, team: int = -1, by: Node = null) -> void:
+	var dir := direction
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		dir = Vector3.FORWARD
+	dir = dir.normalized()
+	linear_velocity = dir * power + Vector3.UP * (power * lift)
+	if spin != 0.0:
+		angular_velocity = Vector3.UP.cross(dir).normalized() * spin + Vector3(dir.z, 0, -dir.x) * spin * 0.15
+	last_touch_team = team
+	last_touch = by
+	sleeping = false
+
+
+func reset_to(pos: Vector3) -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	global_position = Vector3(pos.x, RADIUS + 0.02, pos.z)
+	sleeping = false
+
+
+func hold() -> void:
+	freeze = true
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+
+
+func release() -> void:
+	freeze = false
+	sleeping = false
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	var v := state.linear_velocity
+	var grounded: bool = global_position.y < RADIUS + 0.07 and absf(v.y) < 2.0
+
+	if grounded:
+		var hv := Vector3(v.x, 0.0, v.z)
+		var speed := hv.length()
+		if speed > 0.02:
+			var decel := 1.15 + speed * 0.05
+			hv = hv.move_toward(Vector3.ZERO, decel * state.step)
+			v.x = hv.x
+			v.z = hv.z
+		var spin := state.angular_velocity
+		if spin.length() > 0.4:
+			var curve := Vector3.UP.cross(hv).normalized() * spin.y * hv.length() * 0.012
+			v += curve * state.step
+	else:
+		var spin := state.angular_velocity
+		if spin.length() > 1.0:
+			var curve := spin.cross(v) * 0.0016
+			v += curve * state.step * 60.0
+
+	var max_speed := 38.0
+	if v.length() > max_speed:
+		v = v.normalized() * max_speed
+	state.linear_velocity = v
+
+	if state.get_contact_count() > 0 and absf(v.y) < 1.0 and v.length() > 4.0:
+		var now := Time.get_ticks_msec()
+		if now - _last_bounce > 140:
+			_last_bounce = now
+			Sfx.play("bounce", -14.0 + clampf(v.length(), 0.0, 10.0) * 0.8, randf_range(0.9, 1.1))

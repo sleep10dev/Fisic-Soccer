@@ -1,0 +1,8 @@
+.godot/
+build/
+android/build/
+shots/
+*.apk
+*.aab
+*.exe
+*.console.exe

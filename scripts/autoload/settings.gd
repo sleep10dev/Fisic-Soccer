@@ -1,0 +1,120 @@
+extends Node
+## Persisted user preferences: controls, camera, audio and quality.
+
+const PATH := "user://settings.cfg"
+
+signal changed
+
+var stick_sensitivity: float = 1.0
+var stick_size: float = 1.0
+var button_scale: float = 1.0
+var button_opacity: float = 0.82
+var vibration: bool = true
+var left_handed: bool = false
+var edit_layout_mode: bool = false
+var cam_distance: float = 1.0
+var cam_height: float = 1.0
+var cam_sensitivity: float = 1.0
+var sfx_volume: float = 0.9
+var crowd_volume: float = 0.55
+var quality: int = 1
+var difficulty: int = 1
+var match_minutes: int = 3
+var team_id: int = 0
+var seen_tutorial: bool = false
+var layout: Dictionary = {}
+
+const DEFAULT_LAYOUT := {
+	"stick": Vector2(0.145, 0.70),
+	"pass": Vector2(0.760, 0.845),
+	"shoot": Vector2(0.880, 0.730),
+	"sprint": Vector2(0.965, 0.545),
+	"tackle": Vector2(0.815, 0.600),
+	"switch": Vector2(0.660, 0.660),
+}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_settings()
+	apply()
+
+
+func load_settings() -> void:
+	layout = DEFAULT_LAYOUT.duplicate(true)
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) != OK:
+		return
+	stick_sensitivity = cfg.get_value("controls", "sensitivity", stick_sensitivity)
+	stick_size = cfg.get_value("controls", "stick_size", stick_size)
+	button_scale = cfg.get_value("controls", "button_scale", button_scale)
+	button_opacity = cfg.get_value("controls", "button_opacity", button_opacity)
+	vibration = cfg.get_value("controls", "vibration", vibration)
+	left_handed = cfg.get_value("controls", "left_handed", left_handed)
+	edit_layout_mode = cfg.get_value("controls", "edit_layout", edit_layout_mode)
+	cam_distance = cfg.get_value("camera", "distance", cam_distance)
+	cam_height = cfg.get_value("camera", "height", cam_height)
+	cam_sensitivity = cfg.get_value("camera", "sensitivity", cam_sensitivity)
+	sfx_volume = cfg.get_value("audio", "sfx", sfx_volume)
+	crowd_volume = cfg.get_value("audio", "crowd", crowd_volume)
+	quality = cfg.get_value("video", "quality", quality)
+	difficulty = cfg.get_value("game", "difficulty", difficulty)
+	match_minutes = cfg.get_value("game", "minutes", match_minutes)
+	team_id = cfg.get_value("game", "team", team_id)
+	seen_tutorial = cfg.get_value("game", "seen_tutorial", seen_tutorial)
+	var saved_layout = cfg.get_value("controls", "layout", {})
+	if saved_layout is Dictionary:
+		for key in DEFAULT_LAYOUT.keys():
+			if saved_layout.has(key):
+				layout[key] = _vec(saved_layout[key])
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("controls", "sensitivity", stick_sensitivity)
+	cfg.set_value("controls", "stick_size", stick_size)
+	cfg.set_value("controls", "button_scale", button_scale)
+	cfg.set_value("controls", "button_opacity", button_opacity)
+	cfg.set_value("controls", "vibration", vibration)
+	cfg.set_value("controls", "left_handed", left_handed)
+	cfg.set_value("controls", "edit_layout", edit_layout_mode)
+	cfg.set_value("camera", "distance", cam_distance)
+	cfg.set_value("camera", "height", cam_height)
+	cfg.set_value("camera", "sensitivity", cam_sensitivity)
+	cfg.set_value("audio", "sfx", sfx_volume)
+	cfg.set_value("audio", "crowd", crowd_volume)
+	cfg.set_value("video", "quality", quality)
+	cfg.set_value("game", "difficulty", difficulty)
+	cfg.set_value("game", "minutes", match_minutes)
+	cfg.set_value("game", "team", team_id)
+	cfg.set_value("game", "seen_tutorial", seen_tutorial)
+	cfg.set_value("controls", "layout", layout)
+	cfg.save(PATH)
+
+
+func apply() -> void:
+	Engine.max_fps = 60 if OS.has_feature("mobile") else 0
+	Sfx.set_bus_levels()
+	changed.emit()
+
+
+func reset_layout() -> void:
+	layout = DEFAULT_LAYOUT.duplicate(true)
+	save_settings()
+	changed.emit()
+
+
+func mirror_layout() -> void:
+	for key in layout.keys():
+		var p: Vector2 = layout[key]
+		layout[key] = Vector2(1.0 - p.x, p.y)
+	save_settings()
+	changed.emit()
+
+
+func _vec(value) -> Vector2:
+	if value is Vector2:
+		return value
+	if value is Array and value.size() >= 2:
+		return Vector2(float(value[0]), float(value[1]))
+	return Vector2.ZERO
