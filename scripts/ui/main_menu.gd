@@ -339,6 +339,25 @@ func _build_settings() -> void:
 		qrow.add_child(chip)
 		quality_chips.append(chip)
 
+	body.add_child(UIKit.spacer(8))
+	body.add_child(UIKit.make_label("CLIMA", 15, UIKit.ACCENT))
+	var note := UIKit.make_label("Probabilidades relativas: o sorteio normaliza os pesos e evita repetir o clima da partida anterior.", 13, UIKit.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(note)
+	var weather_names := ["Tempo firme", "Nublado", "Chuva", "Noite"]
+	for i in 4:
+		var idx := i
+		var weight: int = int(Settings.weather_weights[idx]) if Settings.weather_weights.size() == 4 else 25
+		_slider_row(body, weather_names[idx], 0.0, 100.0, 5.0, float(weight), func(v: float) -> String:
+			return "%d" % int(v), func(v: float) -> void:
+				if Settings.weather_weights.size() != 4:
+					Settings.weather_weights = [35, 25, 20, 20]
+				Settings.weather_weights[idx] = int(v)
+				Settings.save_settings())
+	_toggle_row(body, "Mudanças de clima na partida", Settings.weather_changes, func(v: bool) -> void:
+		Settings.weather_changes = v
+		Settings.save_settings())
+
 
 func _build_tutorial() -> void:
 	var body := _panel_scrim("COMO JOGAR")

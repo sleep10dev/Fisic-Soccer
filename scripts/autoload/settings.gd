@@ -22,6 +22,9 @@ var difficulty: int = 1
 var match_minutes: int = 3
 var team_id: int = 0
 var seen_tutorial: bool = false
+var weather_weights: Array = [35, 25, 20, 20]
+var weather_changes: bool = true
+var weather_last: int = -1
 var layout: Dictionary = {}
 
 const DEFAULT_LAYOUT := {
@@ -62,6 +65,11 @@ func load_settings() -> void:
 	match_minutes = cfg.get_value("game", "minutes", match_minutes)
 	team_id = cfg.get_value("game", "team", team_id)
 	seen_tutorial = cfg.get_value("game", "seen_tutorial", seen_tutorial)
+	var ww = cfg.get_value("weather", "weights", weather_weights)
+	if ww is Array and ww.size() == 4:
+		weather_weights = ww
+	weather_changes = cfg.get_value("weather", "changes", weather_changes)
+	weather_last = cfg.get_value("weather", "last", weather_last)
 	var saved_layout = cfg.get_value("controls", "layout", {})
 	if saved_layout is Dictionary:
 		for key in DEFAULT_LAYOUT.keys():
@@ -88,6 +96,9 @@ func save_settings() -> void:
 	cfg.set_value("game", "minutes", match_minutes)
 	cfg.set_value("game", "team", team_id)
 	cfg.set_value("game", "seen_tutorial", seen_tutorial)
+	cfg.set_value("weather", "weights", weather_weights)
+	cfg.set_value("weather", "changes", weather_changes)
+	cfg.set_value("weather", "last", weather_last)
 	cfg.set_value("controls", "layout", layout)
 	cfg.save(PATH)
 

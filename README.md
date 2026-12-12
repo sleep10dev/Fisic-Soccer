@@ -20,6 +20,7 @@ O jogo funciona offline, sem depender de conexão com a internet, e também poss
 - Oito personagens com características e atributos próprios.
 - Estádio 3D com campo, arquibancadas, traves e rede.
 - Câmera em terceira pessoa, atrás do jogador e próxima à altura dos ombros.
+- Sistema de clima com quatro condições, sorteio por partida e transições suaves.
 - Controles touchscreen com layout ajustável e opção para canhotos.
 - Menus, placar, cronômetro, pausa, resultado e áudio procedural.
 - Funcionamento 100% offline.
@@ -29,6 +30,22 @@ O jogo funciona offline, sem depender de conexão com a internet, e também poss
 - **Estádio:** modelo `football-stadium.glb` fornecido pelo projeto, alinhado à área de jogo de 100 × 64 m, com colisão no gramado, traves, rede e limites.
 - **Bola:** modelo Adidas Cafusa convertido do arquivo `.blend` fornecido. A física original foi preservada: `RigidBody3D`, colisão esférica de 0,16 m, massa, gravidade, quique, atrito, rolagem e chutes.
 - Como as texturas externas do `.blend` não vieram no pacote, o visual da Cafusa utiliza um shader procedural sobre a geometria original.
+
+## 🌦️ Clima e iluminação
+
+O clima é sorteado no início de cada partida e não repete a condição da partida anterior:
+
+| Condição | Céu e luz | Chuva | Refletores |
+|---|---|---|---|
+| Tempo firme | Céu limpo, sol forte | Não | Desligados |
+| Nublado | Céu encoberto, luz difusa | Não | Desligados |
+| Chuva | Céu carregado, névoa densa | Sim, partículas 3D | Parcialmente ligados |
+| Noite | Céu estrelado, lua | Não | Ligados |
+
+- O céu, o sol, a lua e a atmosfera usam o addon **Sky3D**.
+- A chuva usa `GPUParticles3D` nativo do Godot, acompanha a câmera e só existe na condição de chuva.
+- As probabilidades de cada condição são ajustáveis em **Ajustes → Clima** e normalizadas no sorteio.
+- As mudanças de clima durante a partida são opcionais e podem ser desativadas nos ajustes.
 
 ## 🏟️ Clubes
 
@@ -87,6 +104,7 @@ Construir uma experiência de futebol independente, com personalidade própria, 
 
 - Estádio: “Football Stadium” por vinish.dev, licença CC BY 4.0.
 - Bola: modelo Adidas Cafusa fornecido pelo responsável do projeto.
+- Céu e atmosfera: addon Sky3D por Cory Petkovsek, J. Cuéllar e contribuidores, licença MIT.
 
 ---
 

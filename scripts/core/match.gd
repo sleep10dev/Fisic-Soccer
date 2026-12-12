@@ -59,6 +59,8 @@ func setup(cfg: Dictionary) -> void:
 	stadium = Stadium.new()
 	stadium.build(int(Settings.quality))
 	add_child(stadium)
+	if stadium.weather != null:
+		stadium.weather.start_match()
 
 	camera = CameraRig.new()
 	add_child(camera)

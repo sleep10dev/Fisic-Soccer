@@ -12,13 +12,14 @@ const RUNOFF_Z := 60.0
 
 var _rng := RandomNumberGenerator.new()
 var _shadow := true
+var weather: GameWeather
 
 
 const MODEL_SCALE := 50.0 / 52.5
 
 func build(quality: int = 1) -> void:
 	_rng.seed = 424242
-	_build_environment(quality)
+	_build_weather(quality)
 	_build_supplied_stadium()
 	_build_ground()
 	_build_goal_colliders()
@@ -54,53 +55,12 @@ func _build_goal_colliders() -> void:
 		_add_post_collider(root, Vector3(0, GOAL_H * 0.5, side * 1.9), Vector3(GOAL_W + 0.3, GOAL_H, 0.12))
 
 
-func _build_environment(quality: int) -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.05, 0.10, 0.20)
-	sky_mat.sky_horizon_color = Color(0.75, 0.40, 0.24)
-	sky_mat.sky_curve = 0.12
-	sky_mat.ground_bottom_color = Color(0.02, 0.05, 0.06)
-	sky_mat.ground_horizon_color = Color(0.28, 0.19, 0.16)
-	sky_mat.sun_angle_max = 12.0
-	sky_mat.sun_curve = 0.08
-
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.72
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.42, 0.30, 0.30)
-	env.fog_density = 0.0022
-	env.fog_sky_affect = 0.2
-	var world_env := WorldEnvironment.new()
-	world_env.environment = env
-	add_child(world_env)
-
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-52, 38, 0)
-	sun.light_color = Color(1.0, 0.88, 0.72)
-	sun.light_energy = 1.2
-	sun.shadow_enabled = quality > 0
-	sun.directional_shadow_max_distance = 95.0
-	sun.shadow_bias = 0.04
-	add_child(sun)
+func _build_weather(quality: int) -> void:
 	_shadow = quality > 0
-
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-24, -140, 0)
-	fill.light_color = Color(0.55, 0.72, 1.0)
-	fill.light_energy = 0.3
-	fill.shadow_enabled = false
-	add_child(fill)
+	weather = GameWeather.new()
+	weather.name = "Weather"
+	add_child(weather)
+	weather.setup(quality)
 
 
 func _build_ground() -> void:
