@@ -1,0 +1,4 @@
+Adidas Cafusa ball model supplied by the Fisic Soccer project owner.
+The original .blend references external textures (Cafusa_Diffuse.png / Cafusa_Bump.png)
+that were not included; the in-game appearance is recreated with a procedural Godot
+shader over the supplied geometry.

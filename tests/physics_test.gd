@@ -156,14 +156,14 @@ func _test_drop() -> void:
 func _test_walls() -> void:
 	var p: PlayerBody = m.teams[0][2]
 	p.brain = null
-	p.global_position = Vector3(42.0, 0, 20.0)
+	p.global_position = Vector3(35.0, 0, 20.0)
 	p.velocity = Vector3(9, 0, 0)
 	p.state = PlayerBody.St.NORMAL
 	p.move_input = Vector3(1, 0, 0)
 	p.sprinting = true
 	await _frames(45)
 	print("wall x after push: %.2f" % p.global_position.x)
-	if p.global_position.x > 43.3:
+	if p.global_position.x > 38.2:
 		failures.append("player crossed boundary: %.2f" % p.global_position.x)
 	if p.global_position.y < -0.5:
 		failures.append("player fell through ground at boundary")

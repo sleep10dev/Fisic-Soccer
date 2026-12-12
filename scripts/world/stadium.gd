@@ -14,16 +14,44 @@ var _rng := RandomNumberGenerator.new()
 var _shadow := true
 
 
+const MODEL_SCALE := 50.0 / 52.5
+
 func build(quality: int = 1) -> void:
 	_rng.seed = 424242
 	_build_environment(quality)
+	_build_supplied_stadium()
 	_build_ground()
-	_build_pitch(quality)
-	_build_goals()
-	_build_boards()
+	_build_goal_colliders()
 	_build_boundaries()
-	_build_stands()
-	_build_floodlights()
+
+
+func _build_supplied_stadium() -> void:
+	var scene: PackedScene = load("res://assets/stadium/football_stadium.glb")
+	if scene == null:
+		_build_pitch(1)
+		_build_goals()
+		_build_boards()
+		_build_stands()
+		_build_floodlights()
+		return
+	var model: Node3D = scene.instantiate()
+	model.name = "FootballStadium"
+	model.scale = Vector3.ONE * MODEL_SCALE
+	model.rotation.y = -PI / 2.0
+	model.position = Vector3(0, -0.01, 0)
+	add_child(model)
+
+
+func _build_goal_colliders() -> void:
+	for side in [-1.0, 1.0]:
+		var root := Node3D.new()
+		root.name = "GoalColliders_%s" % ("South" if side > 0 else "North")
+		root.position = Vector3(0, 0, side * PITCH_L * 0.5)
+		add_child(root)
+		for s in [-1.0, 1.0]:
+			_add_post_collider(root, Vector3(s * GOAL_W * 0.5, GOAL_H * 0.5, 0), Vector3(0.15, GOAL_H, 0.15))
+		_add_post_collider(root, Vector3(0, GOAL_H, 0), Vector3(GOAL_W + 0.15, 0.15, 0.15))
+		_add_post_collider(root, Vector3(0, GOAL_H * 0.5, side * 1.9), Vector3(GOAL_W + 0.3, GOAL_H, 0.12))
 
 
 func _build_environment(quality: int) -> void:
@@ -87,16 +115,17 @@ func _build_ground() -> void:
 	ground.position.y = -0.06
 	add_child(ground)
 
-	var apron_mat := StandardMaterial3D.new()
-	apron_mat.albedo_color = Color(0.10, 0.20, 0.17)
-	apron_mat.roughness = 0.95
-	var apron := MeshInstance3D.new()
-	var ap := PlaneMesh.new()
-	ap.size = Vector2(RUNOFF_X * 2.0 + 8.0, RUNOFF_Z * 2.0 + 8.0)
-	apron.mesh = ap
-	apron.material_override = apron_mat
-	apron.position.y = -0.02
-	add_child(apron)
+	var body := StaticBody3D.new()
+	body.name = "Ground"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(PITCH_W + 30.0, 0.4, PITCH_L + 36.0)
+	col.shape = shape
+	col.position.y = -0.2
+	body.add_child(col)
+	add_child(body)
 
 
 func _build_pitch(quality: int) -> void:
@@ -336,8 +365,8 @@ func _build_boundaries() -> void:
 	wall_mat.albedo_color = Color(0.05, 0.08, 0.09)
 	wall_mat.roughness = 1.0
 	for side in [-1.0, 1.0]:
-		_add_boundary(Vector3(side * 43.4, 1.2, 0), Vector3(0.5, 2.4, 108.0))
-		_add_boundary(Vector3(0, 1.2, side * 54.0), Vector3(86.0, 2.4, 0.5))
+		_add_boundary(Vector3(side * 37.5, 1.2, 0), Vector3(0.5, 2.4, 112.0))
+		_add_boundary(Vector3(0, 1.2, side * 55.5), Vector3(76.0, 2.4, 0.5))
 
 
 func _add_boundary(pos: Vector3, size: Vector3) -> void:

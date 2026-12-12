@@ -33,18 +33,26 @@ func _ready() -> void:
 	phys.friction = 0.42
 	physics_material_override = phys
 
-	var visual := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = RADIUS
-	mesh.height = RADIUS * 2.0
-	mesh.radial_segments = 20
-	mesh.rings = 10
-	visual.mesh = mesh
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://scripts/entities/ball.gdshader")
-	visual.material_override = mat
-	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	add_child(visual)
+	var scene: PackedScene = load("res://assets/ball/cafusa.glb")
+	if scene != null:
+		var model: Node3D = scene.instantiate()
+		model.name = "Cafusa"
+		# Source mesh radius is ~0.1111 m; scale it to the physics radius.
+		model.scale = Vector3.ONE * (RADIUS / 0.111122)
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://scripts/entities/cafusa.gdshader")
+		for mi in model.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(model)
+	else:
+		var visual := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = RADIUS
+		mesh.height = RADIUS * 2.0
+		visual.mesh = mesh
+		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(visual)
 
 	var listener := AudioStreamPlayer3D.new()
 	listener.name = "Bounce"
