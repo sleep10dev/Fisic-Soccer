@@ -31,6 +31,25 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	await _check("turn", p)
 
+	var focus: PlayerBody = m.camera.focus_player
+	var blocker: PlayerBody = m.teams[1][1]
+	blocker.brain = null
+	blocker.move_input = Vector3.ZERO
+	blocker.velocity = Vector3.ZERO
+	var cam_mid: Vector3 = (m.camera.cam.global_position + focus.global_position) * 0.5
+	blocker.global_position = Vector3(cam_mid.x, 0.0, cam_mid.z)
+	for i in 40:
+		await get_tree().physics_frame
+	var closest: Vector3 = Geometry3D.get_closest_point_to_segment(blocker.global_position + Vector3.UP * 1.1, m.camera.cam.global_position, focus.global_position + Vector3.UP * 1.1)
+	print("occluder fade: %.2f dist=%.2f" % [blocker.camera_fade(), (blocker.global_position + Vector3.UP * 1.1).distance_to(closest)])
+	if blocker.camera_fade() > 0.55:
+		failures.append("occluder not faded: %.2f" % blocker.camera_fade())
+	blocker.global_position = Vector3(28, 0, -28)
+	await get_tree().create_timer(1.0).timeout
+	print("occluder restored: %.2f" % blocker.camera_fade())
+	if blocker.camera_fade() < 0.9:
+		failures.append("occluder did not restore: %.2f" % blocker.camera_fade())
+
 	m.set_stick(Vector2.ZERO)
 	for i in 20:
 		await get_tree().physics_frame

@@ -92,6 +92,29 @@ func tick(delta: float, player: Node3D, ball_node: Node3D, sign_value: float) ->
 
 	cam.global_position = _smooth_pos + shake_offset
 	cam.look_at(_smooth_look + shake_offset * 0.6, Vector3.UP)
+	_update_occluders(delta)
 
 	var target_fov: float = clampf(58.0 + speed * 0.35, 58.0, 64.0)
 	cam.fov = lerpf(cam.fov, target_fov, clampf(delta * 3.0, 0.0, 1.0))
+
+
+func _update_occluders(delta: float) -> void:
+	if not (focus_player is PlayerBody):
+		return
+	var body: PlayerBody = focus_player
+	var match_node = body.match_ref
+	if match_node == null:
+		return
+	var players: Array = match_node.get("players")
+	if players == null:
+		return
+	var cam_pos: Vector3 = _smooth_pos
+	var chest: Vector3 = body.global_position + Vector3.UP * 1.1
+	for item in players:
+		var other: PlayerBody = item
+		if other == body or other.ragdoll != null:
+			continue
+		var point: Vector3 = other.global_position + Vector3.UP * 1.1
+		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(point, cam_pos, chest)
+		var distance: float = point.distance_to(closest)
+		other.set_camera_fade(0.22 if distance < 0.9 else 1.0, delta)

@@ -61,6 +61,10 @@ var char_root: Node3D
 var char_anim: AnimationPlayer
 var char_skel: Skeleton3D
 var char_current := ""
+var char_materials: Array[StandardMaterial3D] = []
+var char_labels: Array[Label3D] = []
+var char_mesh: MeshInstance3D
+var _camera_fade := 1.0
 var proc_visual: Node3D
 var speed_mult := 1.0
 var accel_mult := 1.0
@@ -227,6 +231,8 @@ func _tint_character(root: Node3D, kit: Dictionary) -> void:
 	var mesh: MeshInstance3D = root.find_child("Mannequin", true, false)
 	if mesh == null:
 		return
+	char_mesh = mesh
+	char_materials.clear()
 	for i in mesh.mesh.get_surface_count():
 		var base := mesh.mesh.surface_get_material(i)
 		if base == null:
@@ -246,6 +252,7 @@ func _tint_character(root: Node3D, kit: Dictionary) -> void:
 		elif "skin" in mat_name:
 			kit.skin = mat.albedo_color
 		mesh.set_surface_override_material(i, mat)
+		char_materials.append(mat)
 
 
 func _add_shirt_numbers(root: Node3D, kit: Dictionary) -> void:
@@ -258,6 +265,7 @@ func _add_shirt_numbers(root: Node3D, kit: Dictionary) -> void:
 	front.position = Vector3(0, 1.24, 0.175)
 	front.double_sided = false
 	root.add_child(front)
+	char_labels.append(front)
 	var back := Label3D.new()
 	back.text = str(kit.number)
 	back.font_size = 138
@@ -268,6 +276,29 @@ func _add_shirt_numbers(root: Node3D, kit: Dictionary) -> void:
 	back.rotation_degrees = Vector3(0, 180, 0)
 	back.double_sided = false
 	root.add_child(back)
+	char_labels.append(back)
+
+
+func set_camera_fade(target: float, delta: float) -> void:
+	_camera_fade = move_toward(_camera_fade, clampf(target, 0.1, 1.0), delta * 4.5)
+	_apply_camera_fade()
+
+
+func camera_fade() -> float:
+	return _camera_fade
+
+
+func _apply_camera_fade() -> void:
+	if char_mesh == null:
+		return
+	var alpha := _camera_fade
+	var transparent := alpha < 0.995
+	for mat in char_materials:
+		mat.albedo_color.a = alpha
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if transparent else BaseMaterial3D.TRANSPARENCY_DISABLED
+	char_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if transparent else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for lbl in char_labels:
+		lbl.modulate.a = alpha
 
 
 func _update_character_anim(delta: float, speed: float) -> void:
