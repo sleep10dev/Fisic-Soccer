@@ -20,7 +20,7 @@ func _ready() -> void:
 	contact_monitor = true
 	max_contacts_reported = 4
 	collision_layer = 4
-	collision_mask = 1 | 8
+	collision_mask = 1 | 2 | 8
 
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
@@ -65,7 +65,11 @@ func kick(direction: Vector3, power: float, lift: float, spin: float, team: int 
 	if dir.length() < 0.01:
 		dir = Vector3.FORWARD
 	dir = dir.normalized()
-	linear_velocity = dir * power + Vector3.UP * (power * lift)
+	var run_bonus := 0.0
+	if by is PlayerBody:
+		# A running strike carries the player's forward momentum into the ball.
+		run_bonus = clampf(by.velocity.dot(dir) * 0.16, 0.0, 2.6)
+	linear_velocity = dir * (power + run_bonus) + Vector3.UP * (power * lift)
 	if spin != 0.0:
 		angular_velocity = Vector3.UP.cross(dir).normalized() * spin + Vector3(dir.z, 0, -dir.x) * spin * 0.15
 	last_touch_team = team

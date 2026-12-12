@@ -16,7 +16,7 @@ O jogo funciona offline, sem depender de conexão com a internet, e também poss
 - Inteligência artificial para jogadores de linha e goleiros.
 - Bola física livre, com passes, chutes, curva, quique e rolagem.
 - Movimentação com aceleração, sprint, energia, carrinhos e desequilíbrio.
-- Ragdoll físico com juntas anatômicas e recuperação suave.
+- Ragdoll físico com juntas anatômicas, usando o próprio modelo 3D do personagem e recuperação suave.
 - Oito personagens com características e atributos próprios.
 - Estádio 3D com campo, arquibancadas, traves e rede.
 - Câmera em terceira pessoa, atrás do jogador e próxima à altura dos ombros.

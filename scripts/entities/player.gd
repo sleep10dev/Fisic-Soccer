@@ -74,6 +74,7 @@ var power_mult := 1.0
 var stamina_mult := 1.0
 var strength_mult := 1.0
 var _collision_cd := 0.0
+var _steer_dir := Vector3.ZERO
 
 
 func setup(p_match: Node, p_team: int, p_club: int, p_role: String, p_index: int, p_home: Vector3) -> void:
@@ -543,8 +544,19 @@ func _physics_process(delta: float) -> void:
 		desire.y = 0.0
 		if desire.length() > 1.0:
 			desire = desire.normalized()
-		var target := desire * speed_target
 		var flat_speed := Vector2(velocity.x, velocity.z).length()
+		var target := Vector3.ZERO
+		if desire.length() > 0.05:
+			# Steering has inertia: the body carves into a new direction instead
+			# of snapping the velocity vector to the input.
+			var steer_rate := 7.0 + 5.0 * clampf(1.0 - flat_speed / SPRINT_SPEED, 0.0, 1.0)
+			_steer_dir = _steer_dir.lerp(desire.normalized(), clampf(delta * steer_rate, 0.0, 1.0))
+			if _steer_dir.length() < 0.01:
+				_steer_dir = desire.normalized()
+			_steer_dir = _steer_dir.normalized()
+			target = _steer_dir * speed_target
+		else:
+			_steer_dir = Vector3.ZERO
 		var rate: float = DECEL * accel_mult
 		if desire.length() > 0.05:
 			# Acceleration fades with speed, and hard direction changes cost momentum.
@@ -614,6 +626,7 @@ func _knock_down(dir: Vector3, power: float) -> void:
 	}
 	ragdoll.build(kit_data, global_position, visual.rotation.y, velocity, d, power, self, pose)
 	_ragdoll_active = true
+	set_camera_fade(1.0, 10.0)
 	visual.visible = false
 	marker.visible = false
 	collision_layer = 0
@@ -629,7 +642,12 @@ func _knock_down(dir: Vector3, power: float) -> void:
 
 
 func _get_up() -> void:
+	var settle_yaw := visual.rotation.y
+	var face_up := true
 	if ragdoll != null:
+		settle_yaw = ragdoll.settle_yaw()
+		face_up = ragdoll.face_up()
+		ragdoll.release_character(self)
 		ragdoll.queue_free()
 		ragdoll = null
 	if _ragdoll_active:
@@ -638,7 +656,7 @@ func _get_up() -> void:
 			match_ref.on_ragdoll_end()
 	visual.visible = true
 	# Start from the lying pose and rise smoothly instead of snapping upright.
-	visual.rotation = Vector3(-1.0, visual.rotation.y, 0)
+	visual.rotation = Vector3(-1.0 if face_up else 1.0, settle_yaw, 0)
 	visual.position = Vector3(0, -0.42, 0)
 	if knee_l:
 		knee_l.rotation.x = 0.9
@@ -656,6 +674,7 @@ func _get_up() -> void:
 
 func clear_ragdoll() -> void:
 	if ragdoll != null:
+		ragdoll.release_character(self)
 		ragdoll.queue_free()
 		ragdoll = null
 	if _ragdoll_active:
@@ -785,11 +804,15 @@ func _separate_from_players(delta: float) -> void:
 			continue
 		var n := away / dist
 		var overlapping := BODY_RADIUS * 2.0 - dist
-		# Shoulder-to-shoulder contact: shift momentum instead of teleporting.
+		# Shoulder-to-shoulder contact: exchange momentum by mass instead of
+		# teleporting, so the stronger player keeps more of the charge.
 		var closing := (velocity - other.velocity).dot(n)
 		if closing < 0.0:
-			velocity += n * (-closing * 0.35)
-			other.velocity -= n * (-closing * 0.25)
+			var m_a: float = maxf(0.72, strength_mult)
+			var m_b: float = maxf(0.72, other.strength_mult)
+			var impulse: float = (-closing) / (1.0 / m_a + 1.0 / m_b) * 0.92
+			velocity += n * impulse / m_a
+			other.velocity -= n * impulse / m_b
 		velocity += n * overlapping * 6.0 * delta
 		other.velocity -= n * overlapping * 3.0 * delta
 		if flat.length() > 6.4 and closing < -3.0 and other.state == St.NORMAL:

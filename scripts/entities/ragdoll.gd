@@ -12,6 +12,19 @@ var _rng := RandomNumberGenerator.new()
 var _initialised := false
 var _owner_player: PlayerBody
 var _push_cd := 0.0
+var _skel: Skeleton3D
+var _char_root: Node3D
+var _char_anim: AnimationPlayer
+var _bone_offsets: Dictionary = {}
+var _bone_bodies: Dictionary = {}
+
+const BONE_MAP := {
+	"hips": "pelvis", "chest": "torso", "head": "head",
+	"upper_arm_l": "arm_l", "forearm_l": "forearm_l",
+	"upper_arm_r": "arm_r", "forearm_r": "forearm_r",
+	"thigh_l": "thigh_l", "shin_l": "shin_l",
+	"thigh_r": "thigh_r", "shin_r": "shin_r",
+}
 
 
 func build(kit: Dictionary, origin: Vector3, yaw: float, velocity: Vector3, impulse: Vector3, power: float, owner: PlayerBody = null, pose: Dictionary = {}) -> void:
@@ -73,6 +86,7 @@ func build(kit: Dictionary, origin: Vector3, yaw: float, velocity: Vector3, impu
 	_joint("shin_r", "thigh_r", Vector3(-0.115, 0.47, 0), Vector3(-0.05, -0.12, -0.12), Vector3(2.1, 0.12, 0.12))
 
 	_disable_adjacent_collisions()
+	_attach_character(owner)
 
 	var torso: RigidBody3D = parts.torso
 	var push_dir := impulse
@@ -82,16 +96,25 @@ func build(kit: Dictionary, origin: Vector3, yaw: float, velocity: Vector3, impu
 	push_dir = push_dir.normalized()
 	var strength: float = clampf(power * 0.34, 1.1, 3.2)
 	var dv: Vector3 = push_dir * strength + Vector3.UP * (0.55 + strength * 0.12)
+	# Rotate the whole body around the axis perpendicular to the push so the
+	# fall follows the impact direction instead of every limb spinning at random.
+	var fall_axis := Vector3.UP.cross(push_dir)
+	if fall_axis.length() < 0.01:
+		fall_axis = Vector3.RIGHT
+	fall_axis = fall_axis.normalized()
+	var fall_spin: Vector3 = fall_axis * clampf(1.8 + power * 0.42, 2.1, 5.2)
 	# Apply a consistent velocity change so every segment accelerates together
 	# instead of heavier parts lagging behind and tearing the joints apart.
 	for key in parts.keys():
 		var body: RigidBody3D = parts[key]
-		var factor := _rng.randf_range(0.86, 1.12)
+		var factor := _rng.randf_range(0.9, 1.1)
 		# Assign velocities rather than buffering impulses: joints initialise in
 		# the same physics step and un-applied impulses can be amplified.
 		body.linear_velocity = dv * factor + velocity * 0.35
-		body.angular_velocity = Vector3(_rng.randf_range(-1.6, 1.6), _rng.randf_range(-1.2, 1.2), _rng.randf_range(-1.6, 1.6))
-	torso.angular_velocity += Vector3(_rng.randf_range(-1.2, 1.2), _rng.randf_range(-0.8, 0.8), _rng.randf_range(-1.2, 1.2))
+		body.angular_velocity = fall_spin * factor + Vector3(
+			_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.5, 0.5), _rng.randf_range(-0.45, 0.45))
+	torso.angular_velocity += fall_spin * 0.22 + Vector3(
+		_rng.randf_range(-0.35, 0.35), _rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.35, 0.35))
 	_initialised = true
 
 
@@ -219,6 +242,65 @@ func _disable_adjacent_collisions() -> void:
 
 func _physics_process(delta: float) -> void:
 	_push_cd = maxf(0.0, _push_cd - delta)
+	_update_skeleton()
+
+
+func _attach_character(owner: PlayerBody) -> void:
+	if owner == null or owner.char_root == null or owner.char_skel == null:
+		return
+	_owner_player = owner
+	_char_root = owner.char_root
+	_skel = owner.char_skel
+	_char_anim = owner.char_anim
+	if _char_anim != null:
+		_char_anim.stop()
+	_char_root.reparent(self, false)
+	_char_root.transform = Transform3D.IDENTITY
+	for lbl in owner.char_labels:
+		lbl.visible = false
+	for key in parts.keys():
+		var body: RigidBody3D = parts[key]
+		body.visible = false
+	_bone_offsets.clear()
+	_bone_bodies.clear()
+	for bone_name in BONE_MAP.keys():
+		var idx := _skel.find_bone(bone_name)
+		if idx < 0:
+			continue
+		var body: RigidBody3D = parts[BONE_MAP[bone_name]]
+		var bone_world := _skel.global_transform * _skel.get_bone_global_pose(idx)
+		_bone_offsets[idx] = body.global_transform.affine_inverse() * bone_world
+		_bone_bodies[idx] = body
+	_update_skeleton()
+
+
+func _update_skeleton() -> void:
+	if _skel == null:
+		return
+	var inv := _skel.global_transform.affine_inverse()
+	for idx in _bone_offsets.keys():
+		var body: Node3D = _bone_bodies[idx]
+		var pose: Transform3D = inv * body.global_transform * _bone_offsets[idx]
+		_skel.set_bone_global_pose_override(idx, pose, 1.0, true)
+
+
+func release_character(owner: PlayerBody) -> void:
+	if _char_root == null or owner == null or owner.visual == null:
+		return
+	if _skel != null:
+		_skel.clear_bones_global_pose_override()
+		_skel.reset_bone_poses()
+	_char_root.reparent(owner.visual, false)
+	_char_root.transform = Transform3D.IDENTITY
+	for lbl in owner.char_labels:
+		lbl.visible = true
+	if _char_anim != null:
+		_char_anim.play("idle")
+	_char_root = null
+	_skel = null
+	_char_anim = null
+	_bone_offsets.clear()
+	_bone_bodies.clear()
 
 
 func _on_torso_contact(body: Node) -> void:
@@ -254,6 +336,19 @@ func _pose_chain(upper: String, lower: String, pivot: Vector3, joint_drop: float
 func _rot_x(p: Vector3, pivot: Vector3, angle: float) -> Vector3:
 	var o := p - pivot
 	return pivot + Vector3(o.x, o.y * cos(angle) - o.z * sin(angle), o.y * sin(angle) + o.z * cos(angle))
+
+
+func settle_yaw() -> float:
+	if not parts.has("torso"):
+		return 0.0
+	var forward: Vector3 = parts.torso.global_transform.basis.z
+	return atan2(forward.x, forward.z)
+
+
+func face_up() -> bool:
+	if not parts.has("torso"):
+		return true
+	return parts.torso.global_transform.basis.y.y >= 0.0
 
 
 func center() -> Vector3:
