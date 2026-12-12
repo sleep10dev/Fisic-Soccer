@@ -63,6 +63,8 @@ var char_skel: Skeleton3D
 var char_current := ""
 var char_materials: Array[StandardMaterial3D] = []
 var char_labels: Array[Label3D] = []
+var char_label_front: Label3D
+var char_label_back: Label3D
 var char_mesh: MeshInstance3D
 var _camera_fade := 1.0
 var proc_visual: Node3D
@@ -266,6 +268,7 @@ func _add_shirt_numbers(root: Node3D, kit: Dictionary) -> void:
 	front.double_sided = false
 	root.add_child(front)
 	char_labels.append(front)
+	char_label_front = front
 	var back := Label3D.new()
 	back.text = str(kit.number)
 	back.font_size = 138
@@ -277,6 +280,23 @@ func _add_shirt_numbers(root: Node3D, kit: Dictionary) -> void:
 	back.double_sided = false
 	root.add_child(back)
 	char_labels.append(back)
+	char_label_back = back
+
+
+func _update_shirt_numbers() -> void:
+	if char_skel == null or char_label_front == null:
+		return
+	var chest := char_skel.find_bone("chest")
+	if chest < 0:
+		return
+	var pose := char_skel.get_bone_global_pose(chest)
+	var center := char_skel.global_transform * pose.origin
+	var yaw := visual.rotation.y
+	var forward := Vector3(sin(yaw), 0.0, cos(yaw))
+	char_label_front.global_position = center + forward * 0.17 + Vector3.UP * 0.02
+	char_label_back.global_position = center - forward * 0.17 + Vector3.UP * 0.02
+	char_label_front.rotation.y = yaw
+	char_label_back.rotation.y = yaw + PI
 
 
 func set_camera_fade(target: float, delta: float) -> void:
@@ -1023,6 +1043,7 @@ func _animate(delta: float, speed: float) -> void:
 	visual.rotation.z = lerpf(visual.rotation.z, target_rot.z, delta * blend)
 	visual.position.y = lerpf(visual.position.y, target_y, delta * (10.0 if state != St.GETUP else 7.0))
 	_update_character_anim(delta, speed)
+	_update_shirt_numbers()
 
 	if marker.visible:
 		_marker_t += delta
