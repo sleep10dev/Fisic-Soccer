@@ -15,5 +15,5 @@ func _ready() -> void:
 func _refresh() -> void:
 	visible = Settings.quality >= 1
 	if material is ShaderMaterial:
-		(material as ShaderMaterial).set_shader_parameter("vignette", 0.22 if Settings.quality == 1 else (0.32 if Settings.quality == 2 else 0.4))
-		(material as ShaderMaterial).set_shader_parameter("grain", 0.0 if Settings.quality < 2 else 0.01)
+		(material as ShaderMaterial).set_shader_parameter("vignette", 0.12 if Settings.quality == 1 else (0.18 if Settings.quality == 2 else 0.24))
+		(material as ShaderMaterial).set_shader_parameter("grain", 0.0 if Settings.quality < 3 else 0.006)

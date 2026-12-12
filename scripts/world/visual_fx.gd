@@ -124,8 +124,10 @@ static func dress_stadium(root: Node) -> void:
 				grass.shader = load("res://scripts/world/pitch.gdshader")
 				grass.set_shader_parameter("half_w", 32.0)
 				grass.set_shader_parameter("half_l", 50.0)
-				grass.set_shader_parameter("normal_tex", grass_normal())
+				grass.set_shader_parameter("grass_micro", grass_micro())
+				grass.set_shader_parameter("micro_scale", 2.6)
 				mesh.set_surface_override_material(i, grass)
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				continue
 			elif "apron" in name:
 				std.roughness = 0.93
@@ -149,8 +151,11 @@ static func dress_stadium(root: Node) -> void:
 				std.metallic = 0.25
 				std.roughness = 0.46
 			elif "net" in name:
-				std.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				std.cull_mode = BaseMaterial3D.CULL_DISABLED
-				std.roughness = 0.9
+				var net := ShaderMaterial.new()
+				net.shader = load("res://scripts/world/net.gdshader")
+				mesh.set_surface_override_material(i, net)
+				continue
 			elif "line" in name:
-				std.roughness = 0.62
+				std.albedo_color = Color(0.90, 0.91, 0.88)
+				std.roughness = 0.68
+				std.metallic_specular = 0.2

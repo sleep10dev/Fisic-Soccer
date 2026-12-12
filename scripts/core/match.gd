@@ -49,12 +49,19 @@ var _shot_cd := 0.0
 var _bounds_grace := 0.0
 var _celebrate_t := 0.0
 
+var rules: MatchRules
+var _foul_cd := 0.0
+var _pending_piece := ""
+var _pending_team := 0
+var _pending_point := Vector3.ZERO
+
 
 func setup(cfg: Dictionary) -> void:
 	config = cfg
 	ragdoll_count = 0
 	half_length = float(cfg.get("minutes", 3)) * 60.0
 	user_side = 0
+	rules = MatchRules.for_difficulty(int(cfg.get("difficulty", Settings.difficulty)))
 
 	stadium = Stadium.new()
 	stadium.build(int(Settings.quality))
@@ -166,6 +173,10 @@ func _physics_process(delta: float) -> void:
 			playing = true
 			ball.release()
 			Sfx.play("whistle", -8.0)
+		elif state == "foul" and state_timer <= 0.0:
+			_begin_set_piece(_pending_piece, _pending_team, _pending_point)
+		elif in_set_piece() and state_timer <= 0.0:
+			_take_set_piece()
 		elif state == "goal" and state_timer <= 0.0:
 			_kickoff(1 - _goal_team)
 		elif state == "halftime" and state_timer <= 0.0:
@@ -196,10 +207,15 @@ func _physics_process(delta: float) -> void:
 	_shot_cd = maxf(0.0, _shot_cd - delta)
 	_goal_lock = maxf(0.0, _goal_lock - delta)
 	_bounds_grace = maxf(0.0, _bounds_grace - delta)
+	_foul_cd = maxf(0.0, _foul_cd - delta)
 
 
 func scoring_state() -> bool:
-	return state == "goal" or state == "halftime" or state == "restart" or state == "kickoff_hold"
+	return state == "goal" or state == "halftime" or state == "restart" or state == "kickoff_hold" or state == "foul" or in_set_piece()
+
+
+func in_set_piece() -> bool:
+	return state == "free_kick" or state == "penalty" or state == "corner" or state == "throw_in" or state == "goal_kick"
 
 
 func _handle_keyboard(delta: float) -> void:
@@ -398,8 +414,11 @@ func _check_bounds(delta: float) -> void:
 		_goal(scoring_side)
 		return
 
-	if absf(pos.x) > 32.35 or absf(pos.z) > 50.35:
-		_ball_out(pos)
+	if absf(pos.x) > 32.35:
+		_sideline_out(pos)
+		return
+	if absf(pos.z) > 50.35:
+		_goal_line_out(pos)
 		return
 
 
@@ -428,63 +447,380 @@ func _goal(side: int) -> void:
 var _goal_team := 0
 
 
-func _ball_out(pos: Vector3) -> void:
+func _sideline_out(pos: Vector3) -> void:
+	var side_x: float = signf(pos.x)
+	if side_x == 0.0:
+		side_x = 1.0
+	var last: int = ball.last_touch_team
+	if rules != null and rules.throw_ins:
+		var team: int = 1 - last if last >= 0 else user_side
+		_begin_set_piece("throw_in", team, Vector3(side_x * 31.7, Ball.RADIUS, clampf(pos.z, -49.0, 49.0)))
+		return
+	_keep_ball_in(true)
+
+
+func _goal_line_out(pos: Vector3) -> void:
+	var line_sign: float = signf(pos.z)
+	if line_sign == 0.0:
+		line_sign = 1.0
+	var attacking: int = 0 if attack_signs[0] == line_sign else 1
+	var defending: int = 1 - attacking
+	var last: int = ball.last_touch_team
+	if last == defending:
+		if rules != null and rules.corners:
+			var corner_x: float = 31.45 * (1.0 if pos.x >= 0.0 else -1.0)
+			_begin_set_piece("corner", attacking, Vector3(corner_x, Ball.RADIUS, line_sign * 49.25))
+		else:
+			_keep_ball_in(false)
+		return
+	if rules != null:
+		_begin_set_piece("goal_kick", defending, Vector3(0.0, Ball.RADIUS, line_sign * 44.4))
+	else:
+		_keep_ball_in(false)
+
+
+func _keep_ball_in(reflect_x: bool) -> void:
+	var pos: Vector3 = ball.global_position
+	var v: Vector3 = ball.linear_velocity
+	if reflect_x:
+		ball.global_position = Vector3(clampf(pos.x, -31.85, 31.85), pos.y, pos.z)
+		v.x = -v.x * 0.55
+	else:
+		ball.global_position = Vector3(pos.x, pos.y, clampf(pos.z, -49.85, 49.85))
+		v.z = -v.z * 0.55
+	ball.linear_velocity = v
+	ball.angular_velocity *= 0.8
+	ball.sleeping = false
+	_bounds_grace = 0.35
+	if Vector2(v.x, v.z).length() > 2.0:
+		Sfx.play("bounce", -11.0, 1.05)
+
+
+# --- Referee and set pieces ----------------------------------------------
+
+func team_short(side: int) -> String:
+	var club: int = int(config.get("team", 0)) if side == 0 else int(config.get("opponent", 1))
+	return Teams.TEAMS[clampi(club, 0, Teams.TEAMS.size() - 1)].short
+
+
+func piece_name(kind: String) -> String:
+	match kind:
+		"penalty":
+			return "PÊNALTI!"
+		"corner":
+			return "ESCANTEIO"
+		"throw_in":
+			return "LATERAL"
+		"goal_kick":
+			return "TIRO DE META"
+		"free_kick":
+			return "FALTA"
+	return "BOLA PARADA"
+
+
+func on_tackle_foul(offender: PlayerBody, victim: PlayerBody) -> void:
+	if rules == null or not rules.slide_is_foul:
+		return
+	_whistle_foul(offender, victim, victim.global_position)
+
+
+func on_contact_foul(offender: PlayerBody, victim: PlayerBody, rel_speed: float) -> void:
+	if rules == null or not rules.fouls or rel_speed < rules.contact_threshold:
+		return
+	_whistle_foul(offender, victim, victim.global_position)
+
+
+func _whistle_foul(offender: PlayerBody, victim: PlayerBody, at: Vector3) -> void:
+	if not playing or state != "play" or _foul_cd > 0.0 or rules == null or not rules.fouls:
+		return
+	if offender == null or victim == null:
+		return
+	_foul_cd = 3.0
 	playing = false
 	charge = 0.0
 	charging = false
+	var spot := Vector3(clampf(at.x, -31.0, 31.0), Ball.RADIUS, clampf(at.z, -49.0, 49.0))
+	var in_box: bool = _in_penalty_area(spot, offender.team)
+	_pending_team = 1 - offender.team
+	_pending_piece = "free_kick"
+	if in_box:
+		if rules.penalties:
+			_pending_piece = "penalty"
+		else:
+			spot = _outside_box_point(spot, offender.team)
+	_pending_point = spot
 	ball.hold()
+	ball.reset_to(spot)
+	state = "foul"
+	state_timer = 1.25
+	for p in players:
+		p.move_input = Vector3.ZERO
+		p.sprinting = false
+	toast.emit("FALTA PARA %s" % team_short(_pending_team), false)
+	Sfx.play("whistle", -4.0)
+	camera.add_shake(0.12)
 
-	if absf(pos.x) > 32.35:
-		var side_x: float = signf(pos.x)
-		var team: int = 1 - ball.last_touch_team if ball.last_touch_team >= 0 else 0
-		var point := Vector3(side_x * 31.6, Ball.RADIUS, clampf(pos.z, -49.0, 49.0))
-		_restart_at(point, team, "LATERAL")
+
+func _in_penalty_area(pos: Vector3, defending_team: int) -> bool:
+	var d: float = attack_signs[defending_team]
+	var depth: float = (pos.z - (-d * 50.0)) * d
+	return absf(pos.x) <= 20.16 and depth >= 0.0 and depth <= 16.5
+
+
+func _outside_box_point(pos: Vector3, defending_team: int) -> Vector3:
+	var d: float = attack_signs[defending_team]
+	return Vector3(clampf(pos.x, -19.0, 19.0), Ball.RADIUS, -d * (50.0 - 17.4))
+
+
+func _begin_set_piece(kind: String, team: int, point: Vector3) -> void:
+	if kind == "":
+		_resume_play()
 		return
-
-	var line_sign: float = signf(pos.z)
-	var attacking: int = 0 if attack_signs[0] == line_sign else 1
-	var defending: int = 1 - attacking
-	if ball.last_touch_team == defending:
-		var corner_x: float = 31.4 * (1.0 if pos.x >= 0.0 else -1.0)
-		_restart_at(Vector3(corner_x, Ball.RADIUS, line_sign * 49.2), attacking, "ESCANTEIO")
-	else:
-		var goal_kick_z: float = line_sign * 44.5
-		_restart_at(Vector3(0, Ball.RADIUS, goal_kick_z), defending, "TIRO DE META")
-
-
-func _restart_at(point: Vector3, team: int, label: String) -> void:
-	state = "restart"
-	state_timer = 1.5
+	playing = false
+	charge = 0.0
+	charging = false
+	_pending_piece = ""
+	var duration := 2.1
+	match kind:
+		"penalty":
+			point = Vector3(0.0, Ball.RADIUS, attack_signs[team] * 39.0)
+			duration = 2.8
+		"corner":
+			duration = 2.4
+		"throw_in":
+			duration = 1.8
+		"goal_kick":
+			duration = 1.9
+		_:
+			duration = 2.0
+	state = kind
+	state_timer = duration
+	ball.hold()
 	ball.reset_to(point)
 	ball.last_touch_team = team
-	toast.emit(label, false)
-	var taker: PlayerBody = null
-	var best := 999.0
-	for p in teams[team]:
-		if p.is_keeper:
-			continue
-		var d: float = p.global_position.distance_to(point)
-		if d < best:
-			best = d
-			taker = p
-	if taker != null:
-		var dir: Vector3 = Vector3(0, 0, 0) - point
-		dir.y = 0.0
-		if dir.length() < 0.1:
-			dir = Vector3(0, 0, attack_signs[team])
-		taker.global_position = point + dir.normalized() * 1.0
-		taker.velocity = Vector3.ZERO
-		taker.state = PlayerBody.St.NORMAL
-		if team == user_side:
-			_set_controlled(taker)
-	state_timer = 1.35
+	_layout_set_piece(kind, team, point)
+	toast.emit("%s — %s" % [piece_name(kind), team_short(team)], kind == "penalty")
+	Sfx.play("whistle", -7.0)
 
 
-func _resume_from_restart() -> void:
+func _resume_play() -> void:
 	state = "play"
 	playing = true
 	ball.release()
 	Sfx.play("whistle", -10.0)
+
+
+func _formation_home(team: int, idx: int) -> Vector3:
+	var f: Dictionary = Teams.FORMATION[idx % Teams.FORMATION.size()]
+	return Vector3(f.pos.x, 0.0, f.pos.y * attack_signs[team])
+
+
+func _pick_taker(kind: String, team: int, point: Vector3) -> PlayerBody:
+	var roster: Array = teams[team]
+	if roster.is_empty():
+		return null
+	if kind == "goal_kick":
+		return roster[0]
+	if kind == "penalty":
+		return roster[mini(4, roster.size() - 1)]
+	var best: PlayerBody = roster[1] if roster.size() > 1 else roster[0]
+	var best_d := 1e9
+	for i in range(1, roster.size()):
+		var p: PlayerBody = roster[i]
+		if p.is_keeper:
+			continue
+		var d: float = p.global_position.distance_to(point)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func _layout_set_piece(kind: String, team: int, point: Vector3) -> void:
+	var atk: float = attack_signs[team]
+	var inward := Vector3(0.0, 0.0, -atk)
+	var taker := _pick_taker(kind, team, point)
+	var taker_pos: Vector3 = point + inward * 1.15
+	if kind == "throw_in":
+		taker_pos = point + Vector3(signf(point.x) * 0.9, 0.0, 0.0)
+	elif kind == "corner":
+		taker_pos = point + Vector3(-signf(point.x) * 0.85, 0.0, -signf(point.z) * 0.85)
+	elif kind == "penalty":
+		taker_pos = point + inward * 1.1
+	elif kind == "goal_kick":
+		taker_pos = point + inward * 0.9
+
+	for p in players:
+		var idx: int = teams[p.team].find(p)
+		var slot: Vector3 = _set_piece_slot(kind, p, idx, team, atk, point)
+		p.global_position = Vector3(clampf(slot.x, -31.0, 31.0), 0.0, clampf(slot.z, -49.0, 49.0))
+		p.home = _formation_home(p.team, idx)
+		p.velocity = Vector3.ZERO
+		p.move_input = Vector3.ZERO
+		p.sprinting = false
+		p.clear_ragdoll()
+		p.state = PlayerBody.St.NORMAL
+		p.state_timer = 0.0
+
+	if taker != null:
+		taker.global_position = Vector3(clampf(taker_pos.x, -31.2, 31.2), 0.0, clampf(taker_pos.z, -49.6, 49.6))
+		taker.home = taker_pos
+		taker.velocity = Vector3.ZERO
+		taker.move_input = Vector3.ZERO
+		if taker.team == user_side and not autoplay and not taker.is_keeper:
+			_set_controlled(taker)
+
+
+func _set_piece_slot(kind: String, p: PlayerBody, idx: int, taking_team: int, atk: float, point: Vector3) -> Vector3:
+	var taking: bool = p.team == taking_team
+	var goal_z: float = atk * 50.0
+	var own_dir: float = attack_signs[p.team]
+	if p.is_keeper:
+		if not taking and kind != "goal_kick" and kind != "throw_in":
+			if kind == "corner":
+				return Vector3(-signf(point.x) * 1.5, 0.0, goal_z - atk * 1.0)
+			return Vector3(0.0, 0.0, goal_z - atk * 0.7)
+		return _formation_home(p.team, idx)
+
+	match kind:
+		"penalty":
+			var xs: Array[float] = [-22.0, -11.0, 11.0, 22.0]
+			return Vector3(xs[idx % 4], 0.0, goal_z - atk * 22.0)
+		"corner":
+			if taking:
+				match idx:
+					1:
+						return Vector3(-5.5, 0.0, goal_z - atk * 8.5)
+					2:
+						return Vector3(4.5, 0.0, goal_z - atk * 6.5)
+					3:
+						return Vector3(0.5, 0.0, goal_z - atk * 3.2)
+					_:
+						return Vector3(-1.0, 0.0, goal_z - atk * 19.0)
+			match idx:
+				1:
+					return Vector3(-4.0, 0.0, goal_z - atk * 5.2)
+				2:
+					return Vector3(3.5, 0.0, goal_z - atk * 7.5)
+				3:
+					return Vector3(-1.2, 0.0, goal_z - atk * 2.4)
+				_:
+					return Vector3(14.0, 0.0, goal_z - atk * 20.0)
+		"throw_in":
+			if taking:
+				match idx:
+					1:
+						return Vector3(point.x - signf(point.x) * 5.0, 0.0, point.z + own_dir * 5.0)
+					2:
+						return Vector3(point.x - signf(point.x) * 2.0, 0.0, point.z - own_dir * 6.0)
+					3:
+						return Vector3(point.x - signf(point.x) * 9.0, 0.0, point.z + own_dir * 9.0)
+					_:
+						return Vector3(point.x - signf(point.x) * 13.0, 0.0, point.z + own_dir * 2.0)
+			return Vector3(point.x - signf(point.x) * 6.0, 0.0, point.z + own_dir * (2.0 + idx))
+		"free_kick":
+			if not taking and idx <= 3:
+				var to_goal: Vector3 = Vector3(0.0, 0.0, goal_z) - point
+				to_goal.y = 0.0
+				if to_goal.length() < 0.5:
+					to_goal = Vector3(0.0, 0.0, atk)
+				var wdir: Vector3 = to_goal.normalized()
+				var side := Vector3(-wdir.z, 0.0, wdir.x)
+				return point + wdir * 2.9 + side * float(idx - 2) * 0.85
+			if taking and idx <= 2 and absf(point.z) > 18.0:
+				return Vector3(point.x * 0.5, 0.0, goal_z - atk * (9.0 + idx * 4.0))
+			return _formation_home(p.team, idx)
+		"goal_kick":
+			if taking:
+				var lane: float = [-18.0, -6.0, 6.0, 18.0][idx % 4]
+				return Vector3(lane, 0.0, own_dir * 16.0)
+			var back: float = [-14.0, 0.0, 14.0, 24.0][idx % 4]
+			return Vector3(back, 0.0, -own_dir * 8.0)
+	return _formation_home(p.team, idx)
+
+
+func _nearest_teammate_to_ball(team: int) -> PlayerBody:
+	var best: PlayerBody = null
+	var best_d := 1e9
+	for p in teams[team]:
+		var d: float = p.global_position.distance_to(ball.global_position)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func _best_outlet_player(team: int) -> PlayerBody:
+	var best: PlayerBody = null
+	var best_score := -1e9
+	var atk: float = attack_signs[team]
+	for mate in teams[team]:
+		if mate.is_keeper:
+			continue
+		var open := 40.0
+		for opp in teams[1 - team]:
+			open = minf(open, opp.global_position.distance_to(mate.global_position))
+		var score: float = open * 1.1 + mate.global_position.z * atk * 0.25
+		if score > best_score:
+			best_score = score
+			best = mate
+	return best
+
+
+func _launch(taker: PlayerBody, target: Vector3, power: float, lift: float) -> void:
+	var team: int = taker.team if taker != null else user_side
+	var dir: Vector3 = target - ball.global_position
+	dir.y = 0.0
+	if dir.length() < 0.4:
+		dir = Vector3(0.0, 0.0, attack_signs[team])
+	ball.release()
+	ball.kick(dir.normalized(), power, lift, 1.5, team, taker)
+	if taker != null:
+		taker.state = PlayerBody.St.KICK
+		taker.state_timer = 0.28
+		taker.kick_cooldown = 0.4
+		taker.ball_kicked.emit()
+		if taker == controlled:
+			charging = false
+			charge = 0.0
+	Sfx.play("kick", -2.0, 1.0)
+	camera.add_shake(0.05)
+
+
+func _take_set_piece() -> void:
+	var kind := state
+	var team: int = clampi(ball.last_touch_team, 0, 1)
+	var taker := _nearest_teammate_to_ball(team)
+	state = "play"
+	playing = true
+	match kind:
+		"penalty":
+			var aim := Vector3(randf_range(1.9, 3.1) * (1.0 if randf() < 0.5 else -1.0), 0.6, attack_signs[team] * 50.0)
+			_launch(taker, aim, 24.0, 0.07)
+		"corner":
+			var box_point := Vector3(randf_range(-5.5, 5.5), 0.0, attack_signs[team] * 41.5)
+			_launch(taker, box_point, 17.5, 0.52)
+		"throw_in":
+			var mate := _best_outlet_player(team)
+			var target: Vector3 = mate.global_position if mate != null else Vector3(0.0, 0.0, attack_signs[team] * 10.0)
+			_launch(taker, target, 10.5, 0.30)
+		"goal_kick":
+			_launch(taker, Vector3(randf_range(-16.0, 16.0), 0.0, attack_signs[team] * 6.0), 22.0, 0.42)
+		_:
+			var goal := Vector3(0.0, 0.8, attack_signs[team] * 50.0)
+			var dist: float = ball.global_position.distance_to(goal)
+			if dist < 31.0:
+				_launch(taker, Vector3(randf_range(-2.4, 2.4), 0.7, attack_signs[team] * 50.0), 23.0, 0.18)
+			else:
+				var mate := _best_outlet_player(team)
+				var target: Vector3 = mate.global_position if mate != null else Vector3(0.0, 0.0, attack_signs[team] * 25.0)
+				_launch(taker, target, 15.0, 0.34)
+	ball.last_touch_team = team
+	Sfx.play("whistle", -10.0)
+
+
+func _resume_from_restart() -> void:
+	_resume_play()
 
 
 func _end_half() -> void:

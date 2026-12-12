@@ -22,6 +22,7 @@ var _card_b_chars: Label
 var _card_a_short: Label
 var _card_b_short: Label
 var _layout_note: Label
+var _rules_note: Label
 
 
 func _ready() -> void:
@@ -188,7 +189,7 @@ func _build_setup() -> void:
 	teams_row.add_child(_team_card(false))
 
 	body.add_child(UIKit.spacer(4))
-	body.add_child(UIKit.make_label("DIFICULDADE DA IA", 14, UIKit.MUTED))
+	body.add_child(UIKit.make_label("DIFICULDADE E ARBITRAGEM", 14, UIKit.MUTED))
 	var diff_row := HBoxContainer.new()
 	diff_row.add_theme_constant_override("separation", 10)
 	body.add_child(diff_row)
@@ -198,6 +199,10 @@ func _build_setup() -> void:
 		chip.pressed.connect(_set_difficulty.bind(i))
 		diff_row.add_child(chip)
 		_diff_chips.append(chip)
+
+	body.add_child(UIKit.spacer(2))
+	_rules_note = UIKit.make_label(MatchRules.for_difficulty(Settings.difficulty).label(), 13, UIKit.ACCENT)
+	body.add_child(_rules_note)
 
 	body.add_child(UIKit.spacer(4))
 	body.add_child(UIKit.make_label("DURAÇÃO DE CADA TEMPO", 14, UIKit.MUTED))
@@ -502,6 +507,8 @@ func _set_difficulty(value: int) -> void:
 	Settings.save_settings()
 	for i in _diff_chips.size():
 		_style_chip(_diff_chips[i], i == value)
+	if _rules_note != null and is_instance_valid(_rules_note):
+		_rules_note.text = MatchRules.for_difficulty(value).label()
 
 
 func _set_minutes(value: int) -> void:

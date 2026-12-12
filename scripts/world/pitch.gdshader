@@ -1,17 +1,17 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
 
-uniform vec3 grass_dark : source_color = vec3(0.070, 0.220, 0.108);
-uniform vec3 grass_mid : source_color = vec3(0.092, 0.268, 0.132);
-uniform vec3 grass_light : source_color = vec3(0.118, 0.315, 0.158);
+uniform vec3 grass_dark : source_color = vec3(0.082, 0.240, 0.118);
+uniform vec3 grass_mid : source_color = vec3(0.108, 0.300, 0.148);
+uniform vec3 grass_light : source_color = vec3(0.140, 0.352, 0.172);
 uniform vec3 line_color : source_color = vec3(0.80, 0.84, 0.78);
 uniform float half_w = 32.0;
 uniform float half_l = 50.0;
 uniform float line_w = 0.13;
 uniform float stripe_period = 6.4;
 uniform sampler2D grass_micro : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform float micro_scale = 2.6;
-uniform float micro_strength = 0.9;
+uniform float micro_scale = 2.1;
+uniform float micro_strength = 1.2;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -65,15 +65,18 @@ void fragment() {
 	// --- Mowing stripes ---------------------------------------------------
 	float wobble = (vnoise(p * 0.045) - 0.5) * 0.10;
 	float band = smoothstep(0.26, 0.74, fract(p.y / stripe_period + wobble));
-	col *= mix(0.952, 1.058, band);
-	col = mix(col, grass_mid, (1.0 - band) * 0.12);
+	col *= mix(0.885, 1.115, band);
+	col = mix(col, grass_mid, (1.0 - band) * 0.10);
 
 	// --- Blades and mow grain, faded by pixel footprint to kill shimmer ---
 	float near_fade = 1.0 - smoothstep(0.012, 0.085, px);
 	float mid_fade = 1.0 - smoothstep(0.09, 0.55, px);
-	float blades = vnoise(vec2(p.x * 9.0, p.y * 34.0)) + vnoise(vec2(p.x * 19.0, p.y * 66.0)) - 1.0;
-	float grain = vnoise(vec2(p.x * 0.7, p.y * 52.0)) - 0.5;
-	col *= 1.0 + blades * 0.26 * near_fade + grain * 0.085 * near_fade;
+	float blades = vnoise(vec2(p.x * 16.0, p.y * 22.0)) + vnoise(vec2(p.x * 34.0, p.y * 41.0)) - 1.0;
+	float tips = vnoise(vec2(p.x * 62.0, p.y * 88.0)) - 0.5;
+	float grain = vnoise(vec2(p.x * 2.1, p.y * 46.0)) - 0.5;
+	col *= 1.0 + blades * 0.26 * near_fade + tips * 0.13 * near_fade + grain * 0.035 * near_fade;
+	vec3 tint_mix = mix(vec3(0.94, 1.0, 0.96), vec3(1.0, 1.02, 0.92), vnoise(p * 3.7));
+	col *= mix(vec3(1.0), tint_mix, near_fade * 0.6);
 	col *= 1.0 + (clump - 0.5) * 0.26 * mid_fade;
 	col *= 0.965 + 0.07 * smoothstep(0.0, 1.0, broad);
 

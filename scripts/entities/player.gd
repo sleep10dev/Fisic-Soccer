@@ -809,6 +809,10 @@ func _check_body_collisions() -> void:
 			receive_push(dir, rel * 0.55)
 			if randf() < 0.5 and other.state == St.NORMAL:
 				other.receive_push(-dir, rel * 0.4)
+			if match_ref.has_method("on_contact_foul"):
+				var offender: PlayerBody = self if velocity.length() >= other.velocity.length() else other
+				var victim: PlayerBody = other if offender == self else self
+				match_ref.on_contact_foul(offender, victim, rel)
 			return
 
 
@@ -938,14 +942,21 @@ func start_slide() -> void:
 		match_ref.register_tackle(team)
 	velocity = slide_dir * 10.5
 	var b = match_ref.ball
+	var won_ball := false
 	if b != null and ball_distance() < 1.4:
 		if b.global_position.y < 1.0:
 			b.kick(slide_dir, 11.0, 0.22, -5.0, team, self)
 			b.global_position += slide_dir * 0.2
 			ball_kicked.emit()
+			won_ball = true
+	var hit: PlayerBody = null
 	for p in match_ref.players_near(global_position, 1.35):
 		if p.team != team and p != self:
 			p.receive_push(slide_dir, 6.0 * strength_mult)
+			if hit == null and p is PlayerBody:
+				hit = p
+	if hit != null and not won_ball and match_ref.has_method("on_tackle_foul"):
+		match_ref.on_tackle_foul(self, hit)
 
 
 func receive_push(dir: Vector3, power: float) -> void:

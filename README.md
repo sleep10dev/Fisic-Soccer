@@ -1,123 +1,92 @@
 # ⚽ Fisic Soccer
 
-**Futebol 3D com física dinâmica, partidas 5v5 e uma experiência arcade para Android.**
+**Futebol 3D com física dinâmica, partidas 5v5 e arbitragem por dificuldade — feito em Godot 4.5 para Android.**
 
-O **Fisic Soccer** é um jogo independente de futebol desenvolvido em **Godot 4.5 e GDScript**. A proposta é oferecer partidas rápidas e divertidas, com movimentação dinâmica, física realista e uma experiência adaptada para dispositivos móveis.
+Fisic Soccer é um jogo de futebol independente, 100% offline, com partidas rápidas, ragdoll anatômico e um árbitro que muda conforme a dificuldade escolhida.
 
-## 💡 Sobre o projeto
+![Menu](screenshots/menu.png)
+![Partida](screenshots/match.png)
 
-O objetivo é criar um jogo de futebol com identidade própria, reunindo clubes, personagens, uniformes e sistemas desenvolvidos especialmente para o projeto.
+## Destaques
 
-O jogo funciona offline, sem depender de conexão com a internet, e também possui build desktop para testes.
+- Partidas 5v5 com dois tempos, IA de linha e goleiros.
+- Bola física livre: passe, chute com carga, curva, quique e rolagem.
+- Movimentação com aceleração, sprint, energia, carrinho e desequilíbrio.
+- Ragdoll com juntas anatômicas usando o próprio modelo do personagem.
+- Oito personagens com atributos próprios e seis clubes originais.
+- Clima com quatro condições, chuva em partículas e refletores noturnos.
+- Controles touch com layout ajustável e opção para canhotos.
+- Áudio 100% procedural, sem arquivos externos.
 
-## ✅ Principais recursos
+## Arbitragem por dificuldade
 
-- Partidas de futebol 5 contra 5, com dois tempos e regras completas.
-- Inteligência artificial para jogadores de linha e goleiros.
-- Bola física livre, com passes, chutes, curva, quique e rolagem.
-- Movimentação com aceleração, sprint, energia, carrinhos e desequilíbrio.
-- Ragdoll físico com juntas anatômicas, usando o próprio modelo 3D do personagem e recuperação suave.
-- Oito personagens com características e atributos próprios.
-- Estádio 3D com campo, arquibancadas, traves e rede.
-- Câmera em terceira pessoa, atrás do jogador e próxima à altura dos ombros.
-- Sistema de clima com quatro condições, chuva 3D, refletores noturnos e transições suaves.
-- Qualidade gráfica em quatro níveis, com MSAA, sombras dinâmicas e filtragem anisotrópica.
-- Controles touchscreen com layout ajustável e opção para canhotos.
-- Menus, placar, cronômetro, pausa, resultado e áudio procedural.
-- Funcionamento 100% offline.
+As regras ficam em um livro central (`scripts/core/rules.gd`), então nenhuma regra desativada interrompe a partida.
 
-## ⚽ Estádio e bola
+| Regra | Fácil | Normal | Difícil |
+|---|:---:|:---:|:---:|
+| Faltas | — | ✔️ | ✔️ |
+| Escanteios | — | ✔️ | ✔️ |
+| Pênaltis | — | — | ✔️ |
+| Laterais | — | — | ✔️ |
 
-- **Estádio:** modelo `football-stadium.glb` fornecido pelo projeto, alinhado à área de jogo de 100 × 64 m, com colisão no gramado, traves, rede e limites.
-- **Bola:** modelo Adidas Cafusa convertido do arquivo `.blend` fornecido. A física original foi preservada: `RigidBody3D`, colisão esférica de 0,16 m, massa, gravidade, quique, atrito, rolagem e chutes.
-- Como as texturas externas do `.blend` não vieram no pacote, o visual da Cafusa utiliza um shader procedural sobre a geometria original.
+- **Fácil — sem juiz:** carrinhos, empurrões e quedas não param o jogo; a bola rebate nas linhas e a física segue normal. Vale tudo.
+- **Normal:** faltas e escanteios. Falta dentro da área vira cobrança na entrada da área e a lateral rebate.
+- **Difícil:** faltas, pênaltis, escanteios e laterais, com detecção de contato mais rigorosa.
 
-## 🌦️ Clima e iluminação
+Cada infração monta a cobrança: bola parada, cobrador posicionado, barreira de três, goleiro na linha e demais jogadores reorganizados. Os avisos da HUD mostram sempre a equipe que vai cobrar.
 
-O clima é sorteado no início de cada partida e não repete a condição da partida anterior:
+## Qualidade gráfica
 
-| Condição | Céu e luz | Chuva | Refletores |
-|---|---|---|---|
-| Tempo firme | Céu limpo, sol forte | Não | Desligados |
-| Nublado | Céu encoberto, luz difusa | Não | Desligados |
-| Chuva | Céu carregado, névoa densa | Sim, partículas 3D | Ligados em intensidade baixa |
-| Noite | Céu estrelado, lua | Não | Ligados |
+- Gramado procedural com listras de corte, variação de tom, desgaste e linhas nítidas.
+- Materiais PBR em jogadores, bola, traves e arquibancadas, com normal map de tecido.
+- Rede de gol em malha procedural e sombras dinâmicas do sol com ajuste por qualidade.
+- Idle procedural: respiração, ombros, tronco, cabeça e transferência de peso.
+- Presets **Baixo / Médio / Alto / Ultra** controlando MSAA, debanding, sombras, chuva e pós-processamento.
 
-- O céu, o sol, a lua e a atmosfera usam o addon **Sky3D**.
-- A chuva usa `GPUParticles3D` nativo do Godot, acompanha a câmera e só existe na condição de chuva.
-- As probabilidades de cada condição são ajustáveis em **Ajustes → Clima** e normalizadas no sorteio.
-- A iluminação do estádio acompanha a condição, com refletores na noite e luz de preenchimento suave.
-- As mudanças de clima durante a partida são opcionais e podem ser desativadas nos ajustes.
+## Controles
 
-## 🎨 Gráficos e apresentação
-
-- Materiais PBR nos personagens, com detalhe de tecido, brilho controlado e filtragem anisotrópica.
-- Gramado procedural com listras de corte, variação natural, linhas nítidas e relevo sutil.
-- Bola com painéis definidos, costuras e microtextura de superfície.
-- Sombras dinâmicas do sol e sombras de contato para jogadores e bola.
-- Animações de idle procedurais: respiração, ombros, cabeça e transferência de peso.
-- Vinheta e grão discretos para dar profundidade à imagem.
-- Níveis **Baixo**, **Médio**, **Alto** e **Ultra**, ajustando MSAA, sombras e efeitos.
-
-## 🏟️ Clubes
-
-| Clube | Sigla | Cor |
+| Ação | Touch | Desktop |
 |---|---|---|
-| Chape | CHA | Verde |
-| Pouso Alegre | POU | Vermelho |
-| Novo Horizonte | NHO | Amarelo |
-| Náutico Azul | NAU | Azul |
-| Mogiana FC | MOG | Roxo |
-| Brazuca FC | BRA | Verde e amarelo |
+| Mover | analógico | WASD / setas |
+| Passe | PASSE | J |
+| Chute | CHUTE (segurar) | K |
+| Corrida | CORRIDA | Shift |
+| Carrinho | CARRINHO | X |
+| Trocar jogador | TROCAR | Tab |
+| Pausar | — | Esc |
 
-## 🧍 Personagens
+## Estrutura
 
-| Personagem | Característica |
-|---|---|
-| Esmeralda | Equilibrada |
-| Coral | Especialista em finalizações |
-| Azul | Velocidade e aceleração |
-| Areia | Resistência e força |
-| Violeta | Agilidade |
-| Serra | Resistência física |
-| Laranja | Goleira |
-| Neon | Goleira ágil |
+```
+scripts/core/match.gd      partida, estados e set pieces
+scripts/core/rules.gd      configuração de regras por dificuldade
+scripts/entities/          jogador, bola, ragdoll, IA e idle
+scripts/world/             estádio, clima, câmera e shaders
+scripts/ui/                menus, HUD e controles touch
+tests/                     cenários de teste headless
+```
 
-## 🎮 Controles
-
-- **Analógico:** movimentar e girar o jogador.
-- **PASSE:** passar a bola para um companheiro.
-- **CHUTE:** carregar e soltar para finalizar.
-- **CORRIDA:** sprint com consumo de energia.
-- **CARRINHO:** roubar a bola e desequilibrar o adversário.
-- **TROCAR:** alternar o jogador controlado.
-
-No desktop: WASD/setas para mover, J para passe, K para chute, Shift para corrida, X para carrinho, Tab para trocar e Esc para pausar.
-
-## 📱 Plataforma
-
-**Android 7.0 ou superior**, em modo paisagem, com 1 GB de RAM ou mais. Build desktop disponível para desenvolvimento e testes.
-
-## 🔨 Build
+## Build
 
 Pré-requisitos: Godot 4.5 com templates de exportação, JDK 17 e Android SDK.
 
 ```bash
-godot --headless --path . --export-debug "Android" build/FisicSoccer.apk
 godot --headless --path . --export-release "Android" build/FisicSoccer-release.apk
 godot --headless --path . --export-release "Windows Desktop" build/FisicSoccer.exe
 ```
 
-## 🎯 Objetivo
+Requisitos do jogo: Android 7.0+, modo paisagem, 1 GB de RAM.
 
-Construir uma experiência de futebol independente, com personalidade própria, física diferenciada e foco na diversão.
+## Testes
 
-## 📝 Créditos
+```bash
+godot --headless --path . tests/rules_test.tscn       # regras nas 3 dificuldades
+godot --headless --path . tests/rules_match_sim.tscn  # partida completa por dificuldade
+godot --headless --path . tests/physics_test.tscn     # física e colisões
+```
 
-- Estádio: “Football Stadium” por vinish.dev, licença CC BY 4.0.
-- Bola: modelo Adidas Cafusa fornecido pelo responsável do projeto.
-- Céu e atmosfera: addon Sky3D por Cory Petkovsek, J. Cuéllar e contribuidores, licença MIT.
+## Créditos
 
----
-
-**Fisic Soccer** — Um novo jeito de jogar futebol.
+- Estádio: "Football Stadium" por vinish.dev (CC BY 4.0).
+- Bola: modelo Adidas Cafusa fornecido pelo projeto.
+- Céu e atmosfera: addon Sky3D por Cory Petkovsek, J. Cuéllar e contribuidores (MIT).

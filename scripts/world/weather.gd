@@ -14,6 +14,7 @@ var rain: GPUParticles3D
 var floods: Array[SpotLight3D] = []
 var flood_fill: OmniLight3D
 var flood_fixtures: Array[StandardMaterial3D] = []
+var flood_panels: Array[MeshInstance3D] = []
 
 var _quality := 1
 var _values: Dictionary = {}
@@ -34,6 +35,7 @@ func setup(quality: int) -> void:
 
 func _ready() -> void:
 	_ensure_sky()
+	_configure_post()
 
 
 func _ensure_sky() -> void:
@@ -55,9 +57,33 @@ func _ensure_sky() -> void:
 	sky3d.sky.cumulus_coverage = 0.3
 	sky3d.sky.cirrus_coverage = 0.3
 	_configure_sun()
+	_configure_post()
 	sky3d.moon.shadow_enabled = false
 	if not _values.is_empty():
 		_apply(true)
+
+
+## Post-processing per quality preset. SSAO is Forward+ only, so grounding
+## comes from the baked contact shadows; glow and atmospheric depth fog are
+## supported by the Compatibility renderer and give the pitch its depth.
+func _configure_post() -> void:
+	if sky3d == null or sky3d.environment == null:
+		return
+	var env := sky3d.environment
+	env.ssao_enabled = false
+	env.glow_enabled = _quality >= 3
+	if env.glow_enabled:
+		env.glow_intensity = 0.12
+		env.glow_strength = 1.0
+		env.glow_bloom = 0.0
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+		env.glow_hdr_threshold = 0.98
+	env.fog_enabled = true
+	env.fog_sky_affect = 0.06
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = 1.045
+	env.adjustment_saturation = 1.03
 
 
 func _configure_sun() -> void:
@@ -66,11 +92,11 @@ func _configure_sun() -> void:
 	if _quality <= 0:
 		return
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if _quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 58.0 + float(_quality) * 16.0
+	sun.directional_shadow_max_distance = 56.0 + float(_quality) * 11.0
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_fade_start = 0.9
-	sun.shadow_bias = 0.028
-	sun.shadow_normal_bias = 1.25
+	sun.shadow_bias = 0.022
+	sun.shadow_normal_bias = 1.1
 	sun.shadow_blur = 1.6 if _quality >= 2 else 1.0
 
 
@@ -103,13 +129,13 @@ func weather_name() -> String:
 func _params(kind: int) -> Dictionary:
 	match kind:
 		Kind.CLOUDY:
-			return {"time": 12.5, "sun": 0.45, "ambient": 0.8, "cloud": 0.95, "cirrus": 0.9, "fog": 0.005, "exposure": 0.95, "rain": 0.0, "flood": 0.0}
+			return {"time": 12.5, "sun": 0.45, "ambient": 0.8, "cloud": 0.95, "cirrus": 0.9, "fog": 0.005, "depth": 0.0004, "exposure": 0.95, "rain": 0.0, "flood": 0.0}
 		Kind.RAIN:
-			return {"time": 11.8, "sun": 0.22, "ambient": 0.62, "cloud": 1.0, "cirrus": 1.0, "fog": 0.009, "exposure": 0.9, "rain": 1.0, "flood": 0.2}
+			return {"time": 11.8, "sun": 0.22, "ambient": 0.62, "cloud": 1.0, "cirrus": 1.0, "fog": 0.009, "depth": 0.0026, "exposure": 0.9, "rain": 1.0, "flood": 0.2}
 		Kind.NIGHT:
-			return {"time": 21.5, "sun": 0.0, "ambient": 0.55, "cloud": 0.35, "cirrus": 0.3, "fog": 0.004, "exposure": 1.25, "rain": 0.0, "flood": 1.0}
+			return {"time": 21.5, "sun": 0.0, "ambient": 0.92, "cloud": 0.35, "cirrus": 0.3, "fog": 0.004, "depth": 0.0018, "exposure": 1.25, "rain": 0.0, "flood": 1.0}
 		_:
-			return {"time": 13.0, "sun": 1.0, "ambient": 1.0, "cloud": 0.3, "cirrus": 0.32, "fog": 0.0022, "exposure": 1.0, "rain": 0.0, "flood": 0.0}
+			return {"time": 13.0, "sun": 1.0, "ambient": 1.0, "cloud": 0.3, "cirrus": 0.32, "fog": 0.0022, "depth": 0.0, "exposure": 1.0, "rain": 0.0, "flood": 0.0}
 
 
 func _process(delta: float) -> void:
@@ -149,6 +175,12 @@ func _apply(immediate: bool) -> void:
 	sky3d.sky.fog_density = float(_values.fog)
 	if sky3d.environment != null:
 		sky3d.environment.tonemap_exposure = float(_values.exposure)
+		if sky3d.environment.fog_enabled:
+			sky3d.environment.fog_density = float(_values.get("depth", 0.002))
+			var flood_tint := clampf(float(_values.flood), 0.0, 1.0)
+			sky3d.environment.fog_light_color = Color(0.66, 0.73, 0.82).lerp(Color(0.12, 0.14, 0.20), flood_tint)
+			sky3d.environment.fog_light_energy = lerpf(1.0, 0.55, flood_tint)
+		sky3d.environment.glow_enabled = _quality >= 3 and float(_values.flood) > 0.5
 
 	var flood := clampf(float(_values.flood), 0.0, 1.0)
 	for light in floods:
@@ -156,9 +188,11 @@ func _apply(immediate: bool) -> void:
 		light.light_energy = flood * 16.0
 	if flood_fill != null:
 		flood_fill.visible = flood > 0.02
-		flood_fill.light_energy = flood * 7.0
+		flood_fill.light_energy = flood * 11.0
 	for mat in flood_fixtures:
 		mat.emission_energy_multiplier = flood * 4.0
+	for panel in flood_panels:
+		panel.visible = flood > 0.02
 
 
 func _pick_initial() -> int:
@@ -234,13 +268,15 @@ func _setup_floods() -> void:
 			mat.emission_energy_multiplier = 0.0
 			panel.material_override = mat
 			panel.position = light_pos
+			panel.visible = false
 			add_child(panel)
 			flood_fixtures.append(mat)
+			flood_panels.append(panel)
 
 	flood_fill = OmniLight3D.new()
 	flood_fill.position = Vector3(0, 17.0, 0)
 	flood_fill.light_color = Color(1.0, 0.97, 0.9)
-	flood_fill.omni_range = 78.0
+	flood_fill.omni_range = 108.0
 	flood_fill.shadow_enabled = false
 	flood_fill.light_energy = 0.0
 	flood_fill.visible = false

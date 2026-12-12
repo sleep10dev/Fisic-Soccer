@@ -64,7 +64,9 @@ func _apply_graphics() -> void:
 		return
 	match clampi(Settings.quality, 0, 3):
 		0:
-			vp.msaa_3d = Viewport.MSAA_DISABLED
+			# GL Compatibility has no FXAA/TAA, so even the low preset keeps
+			# 2x MSAA to avoid hard stair-stepped edges on phones.
+			vp.msaa_3d = Viewport.MSAA_2X
 			vp.use_debanding = false
 		1:
 			vp.msaa_3d = Viewport.MSAA_2X
