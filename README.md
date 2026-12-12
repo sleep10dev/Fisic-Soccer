@@ -2,118 +2,61 @@
 
 **Futebol 3D com física dinâmica, partidas 5v5 e uma experiência arcade para Android.**
 
-Fisic Soccer é um projeto independente desenvolvido em **Godot 4.5 e GDScript**, que busca combinar futebol arcade com física dinâmica, inteligência artificial e controles adaptados para dispositivos móveis.
+O **Fisic Soccer** é um jogo independente de futebol desenvolvido na Godot. A proposta é oferecer partidas rápidas e divertidas, com movimentação dinâmica, física realista e uma experiência adaptada para dispositivos móveis.
 
-## 💡 A ideia
+## 💡 Sobre o projeto
 
-Criar um jogo de futebol original, com partidas rápidas, movimentação dinâmica e liberdade para jogar offline. O projeto possui identidade própria, com clubes, personagens e sistemas desenvolvidos especialmente para o jogo.
+O objetivo é criar um jogo de futebol com identidade própria, reunindo clubes, personagens, uniformes e sistemas desenvolvidos especialmente para o projeto.
 
-## 🛠️ Tecnologias
+O jogo também pode ser aproveitado offline, sem depender de uma conexão com a internet.
 
-- Godot Engine 4.5
-- GDScript
-- Física 3D
-- Inteligência artificial local
-- Modelos 3D e animações
-- Exportação para Android
+## ✅ Principais recursos
 
-## ✅ O que já foi desenvolvido
-
-- Partidas 5v5 com IA offline, dois tempos, gols, laterais, escanteios, tiro de meta e intervalo.
-- Bola `RigidBody3D` livre, com atrito de rolagem, curva, quique em traves e no chão.
-- Sistema de passes, chutes carregados, corrida com energia e carrinhos.
-- Oito personagens GLB integrados ao gameplay, com animações de idle/andar/correr/mergulhar/levantar e atributos próprios.
-- Ragdoll físico com 11 corpos e 10 juntas anatômicas, autocolisão, CCD e levantada suave.
-- Movimento com aceleração progressiva, curvas, separação corporal e desequilíbrio.
-- Clubes e uniformes originais, com elenco de personagens no menu.
-- Câmera em terceira pessoa baixa, atrás dos ombros, acompanhando suavemente a direção do jogador.
-- Controles touchscreen com multitouch, layout editável e opção canhoto.
-- Menus, HUD, pausa, resultado, tutorial e configurações persistentes.
-- Áudio procedural (chute, passe, apito, gol, trave, carrinho, torcida).
-- Funcionamento offline, sem permissão de internet.
+- Partidas de futebol 5 contra 5.
+- Inteligência artificial para jogadores e goleiros.
+- Física dinâmica da bola, com passes, chutes e colisões.
+- Sistema de corrida, energia e carrinhos.
+- Personagens com características e habilidades próprias.
+- Animações de movimento e reações físicas.
+- Câmera em terceira pessoa, posicionada atrás do jogador e próxima à altura dos ombros.
+- Controles adaptados para telas touchscreen.
+- Opção de personalização dos controles e layout para canhotos.
+- Menus, placar, cronômetro, pausa e resultado das partidas.
+- Efeitos sonoros e áudio do ambiente.
+- Funcionamento offline.
 
 ## 🏟️ Clubes
 
+O Fisic Soccer conta com seis clubes fictícios, cada um com sua própria identidade visual.
+
 | Clube | Sigla | Cor |
-| --- | --- | --- |
-| Chape | CHA | verde |
-| Pouso Alegre | POU | vermelho |
-| Novo Horizonte | NHO | amarelo |
-| Náutico Azul | NAU | azul |
-| Mogiana FC | MOG | roxo |
-| Brazuca FC | BRA | verde/amarelo |
+|---|---|---|
+| Chape | CHA | Verde |
+| Pouso Alegre | POU | Vermelho |
+| Novo Horizonte | NHO | Amarelo |
+| Náutico Azul | NAU | Azul |
+| Mogiana FC | MOG | Roxo |
+| Brazuca FC | BRA | Verde e amarelo |
 
 ## 🧍 Personagens
 
+O jogo possui oito personagens, com diferentes características e estilos de jogo.
+
 | Personagem | Característica |
-| --- | --- |
-| Esmeralda | equilibrada |
-| Coral | finalizadora (+12% chute) |
-| Azul | velocista (+7% velocidade, +12% aceleração) |
-| Areia | forte (+18% resistência, +6% chute) |
-| Violeta | ágil (+10% aceleração) |
-| Serra | resistente (+15% energia, +6% força) |
-| Laranja | goleira |
-| Neon | goleira ágil (+15% aceleração) |
+|---|---|
+| Esmeralda | Equilibrada |
+| Coral | Especialista em finalizações |
+| Azul | Velocidade e aceleração |
+| Areia | Resistência e força |
+| Violeta | Agilidade |
+| Serra | Resistência física |
+| Laranja | Goleira |
+| Neon | Goleira ágil |
 
 ## 🎮 Controles
 
-- **Analógico**: correr e girar.
-- **PASSE**: passe para o companheiro mais bem posicionado.
-- **CHUTE**: segure para carregar e solte para finalizar.
-- **CORRIDA**: sprint com consumo de energia.
-- **CARRINHO**: rouba a bola e desequilibra o adversário.
-- **TROCAR**: alterna o jogador controlado.
+Os controles foram pensados para oferecer uma experiência simples e intuitiva.
 
-Teclado no desktop: WASD/setas, J passe, K chute, Shift corrida, X carrinho, Tab trocar, Esc pausa.
-
-## 📱 Plataforma
-
-**Android 7.0 ou superior**, landscape, 1 GB RAM ou mais. O projeto também possui suporte a builds desktop para testes e desenvolvimento.
-
-## 🚀 Próximas etapas
-
-- Otimizar o desempenho e validar o FPS em dispositivos Android reais.
-- Refinar o equilíbrio da IA e a finalização.
-- Ampliar opções de câmera e apresentação.
-- Realizar testes finais e preparar uma versão de lançamento.
-
-## 🧱 Estrutura
-
-```
-main.tscn                 cena raiz
-scripts/main.gd           shell do app: menu, partida, pausa, resultado
-scripts/autoload/         settings, áudio procedural, clubes/formação/personagens
-scripts/core/match.gd     regras, estados, câmera, estatísticas, input
-scripts/entities/         ball.gd, player.gd, brain.gd, ragdoll.gd
-scripts/world/            stadium.gd, camera_rig.gd, pitch.gdshader
-scripts/ui/               ui_kit, menu, HUD, touch, pausa, resultado
-assets/characters/        8 personagens GLB derivados do mannequin
-tests/                    simulação IA x IA, física, câmera, ragdoll e screenshots
-```
-
-## 🔨 Build
-
-Pré-requisitos: Godot 4.5 com templates de exportação, JDK 17 e Android SDK (platform 35, build-tools 34+).
-
-```bash
-# rodar no editor
-godot --path .
-
-# APK de debug
-godot --headless --path . --export-debug "Android" build/FisicSoccer.apk
-
-# APK de release assinado
-godot --headless --path . --export-release "Android" build/FisicSoccer-release.apk
-
-# build desktop
-godot --headless --path . --export-release "Windows Desktop" build/FisicSoccer.exe
-```
-
-## 🎯 Objetivo
-
-Construir uma experiência de futebol independente, com personalidade própria, física diferenciada e foco na diversão.
-
----
-
-**Fisic Soccer** — Um novo jeito de jogar futebol.
+- **Analógico:** movimentar e girar o jogador.
+- **PASSE:** passar a bola para um companheiro.
+- **CHUTE:** carregar
