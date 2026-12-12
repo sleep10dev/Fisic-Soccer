@@ -53,14 +53,6 @@ O jogo possui oito personagens, com diferentes características e estilos de jog
 | Laranja | Goleira |
 | Neon | Goleira ágil |
 
-## 🎮 Controles
-
-Os controles foram pensados para oferecer uma experiência simples e intuitiva.
-
-- **Analógico:** movimentar e girar o jogador.
-- **PASSE:** passar a bola para um companheiro.
-- **CHUTE:** carregar
-
 ## ⚽ Estádio e bola
 
 - **Estádio:** modelo `football-stadium.glb` fornecido pelo projeto, alinhado à área de jogo de 100 x 64 m, com gramado, traves e limites com colisão. Crédito: “Football Stadium” por vinish.dev, CC BY 4.0.
