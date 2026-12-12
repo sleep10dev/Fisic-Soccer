@@ -20,7 +20,7 @@ O jogo funciona offline, sem depender de conexão com a internet, e também poss
 - Oito personagens com características e atributos próprios.
 - Estádio 3D com campo, arquibancadas, traves e rede.
 - Câmera em terceira pessoa, atrás do jogador e próxima à altura dos ombros.
-- Sistema de clima com quatro condições, sorteio por partida e transições suaves.
+- Sistema de clima com quatro condições, chuva 3D, refletores noturnos e transições suaves.
 - Controles touchscreen com layout ajustável e opção para canhotos.
 - Menus, placar, cronômetro, pausa, resultado e áudio procedural.
 - Funcionamento 100% offline.
@@ -39,12 +39,13 @@ O clima é sorteado no início de cada partida e não repete a condição da par
 |---|---|---|---|
 | Tempo firme | Céu limpo, sol forte | Não | Desligados |
 | Nublado | Céu encoberto, luz difusa | Não | Desligados |
-| Chuva | Céu carregado, névoa densa | Sim, partículas 3D | Parcialmente ligados |
+| Chuva | Céu carregado, névoa densa | Sim, partículas 3D | Ligados em intensidade baixa |
 | Noite | Céu estrelado, lua | Não | Ligados |
 
 - O céu, o sol, a lua e a atmosfera usam o addon **Sky3D**.
 - A chuva usa `GPUParticles3D` nativo do Godot, acompanha a câmera e só existe na condição de chuva.
 - As probabilidades de cada condição são ajustáveis em **Ajustes → Clima** e normalizadas no sorteio.
+- A iluminação do estádio acompanha a condição, com refletores na noite e luz de preenchimento suave.
 - As mudanças de clima durante a partida são opcionais e podem ser desativadas nos ajustes.
 
 ## 🏟️ Clubes
