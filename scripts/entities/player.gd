@@ -51,6 +51,7 @@ var _last_move_yaw := 0.0
 var _prev_flat := Vector3.ZERO
 var _imbalance := 0.0
 var _getup_dur := 0.65
+var _getup_roll := -1.0
 var _ragdoll_active := false
 
 var brain: RefCounted
@@ -656,7 +657,8 @@ func _get_up() -> void:
 			match_ref.on_ragdoll_end()
 	visual.visible = true
 	# Start from the lying pose and rise smoothly instead of snapping upright.
-	visual.rotation = Vector3(-1.0 if face_up else 1.0, settle_yaw, 0)
+	_getup_roll = -1.0 if face_up else 1.0
+	visual.rotation = Vector3(_getup_roll, settle_yaw, 0)
 	visual.position = Vector3(0, -0.42, 0)
 	if knee_l:
 		knee_l.rotation.x = 0.9
@@ -986,7 +988,7 @@ func _animate(delta: float, speed: float) -> void:
 		target_y = -0.55
 	elif state == St.GETUP:
 		var rise: float = clampf(1.0 - state_timer / _getup_dur, 0.0, 1.0)
-		target_rot.x = -1.0 * (1.0 - rise)
+		target_rot.x = _getup_roll * (1.0 - rise)
 		target_y = -0.42 * (1.0 - rise)
 		if knee_l:
 			knee_l.rotation.x = 0.9 * (1.0 - rise)
