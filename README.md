@@ -30,6 +30,30 @@ Touch (padrão, canhoto e reposicionável em Ajustes):
 Teclado no desktop (para testes): WASD/setas, J passe, K chute (segure), Shift
 corrida, X carrinho, Tab trocar, Esc pausa.
 
+## Clubes
+
+| Clube | Sigla | Cor |
+| --- | --- | --- |
+| Chape | CHA | verde |
+| Pouso Alegre | POU | vermelho |
+| Novo Horizonte | NHO | amarelo |
+| Náutico Azul | NAU | azul |
+| Mogiana FC | MOG | roxo |
+| Brazuca FC | BRA | verde/amarelo |
+
+## Personagens
+
+| Personagem | Característica |
+| --- | --- |
+| Esmeralda | equilibrada |
+| Coral | finalizadora (+12% chute) |
+| Azul | velocista (+7% velocidade, +12% aceleração) |
+| Areia | forte (+18% resistência, +6% chute) |
+| Violeta | ágil (+10% aceleração) |
+| Serra | resistente (+15% energia, +6% força) |
+| Laranja | goleira |
+| Neon | goleira ágil (+15% aceleração) |
+
 ## Sistemas implementados
 
 - **Física**: bola é `RigidBody3D` livre (nunca "grudada"), com atrito de rolagem,
