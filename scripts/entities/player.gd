@@ -6,10 +6,11 @@ signal ball_kicked
 
 enum St { NORMAL, KICK, SLIDE, STUMBLE, FALL, GETUP, CELEBRATE, DIVE, BEATEN }
 
-const WALK_SPEED := 5.45
-const SPRINT_SPEED := 8.35
-const ACCEL := 30.0
-const DECEL := 34.0
+const WALK_SPEED := 5.3
+const SPRINT_SPEED := 8.6
+const ACCEL := 24.0
+const DECEL := 30.0
+const BODY_RADIUS := 0.38
 
 var match_ref: Node
 var team := 0
@@ -45,10 +46,27 @@ var _stride := 0.0
 var _anim := 0.0
 var _marker_t := 0.0
 var _lean := 0.0
+var _turn_lean := 0.0
+var _last_move_yaw := 0.0
+var _prev_flat := Vector3.ZERO
+var _imbalance := 0.0
+var _getup_dur := 0.65
+var _ragdoll_active := false
 
 var brain: RefCounted
 var ragdoll: Ragdoll
 var kit_data: Dictionary = {}
+var character: Dictionary = {}
+var char_root: Node3D
+var char_anim: AnimationPlayer
+var char_skel: Skeleton3D
+var char_current := ""
+var proc_visual: Node3D
+var speed_mult := 1.0
+var accel_mult := 1.0
+var power_mult := 1.0
+var stamina_mult := 1.0
+var strength_mult := 1.0
 var _collision_cd := 0.0
 
 
@@ -62,8 +80,8 @@ func setup(p_match: Node, p_team: int, p_club: int, p_role: String, p_index: int
 	home = p_home
 	collision_layer = 2
 	collision_mask = 1 | 2
-	floor_max_angle = deg_to_rad(50)
-	floor_snap_length = 0.3
+	floor_max_angle = deg_to_rad(55)
+	floor_snap_length = 0.45
 
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -75,6 +93,12 @@ func setup(p_match: Node, p_team: int, p_club: int, p_role: String, p_index: int
 
 	kit_data = Teams.kit_for(club, p_index)
 	kit_data.number = number
+	character = Teams.character_for(club, p_index, p_role)
+	speed_mult = float(character.get("speed", 1.0))
+	accel_mult = float(character.get("accel", 1.0))
+	power_mult = float(character.get("power", 1.0))
+	stamina_mult = float(character.get("stamina", 1.0))
+	strength_mult = float(character.get("strength", 1.0))
 	_build_visual(kit_data)
 	_build_marker()
 
@@ -171,6 +195,120 @@ func _build_visual(kit: Dictionary) -> void:
 	leg_r = _make_leg(-0.115, skin_mat, socks_mat, boot_mat, shorts_mat, trim)
 	visual.add_child(leg_l)
 	visual.add_child(leg_r)
+	_attach_character(kit)
+
+
+func _attach_character(kit: Dictionary) -> void:
+	proc_visual = Node3D.new()
+	proc_visual.name = "ProcVisual"
+	visual.add_child(proc_visual)
+	for child in visual.get_children():
+		if child != proc_visual:
+			child.reparent(proc_visual, false)
+	proc_visual.visible = false
+
+	var scene: PackedScene = load(str(character.get("scene", "")))
+	if scene == null:
+		proc_visual.visible = true
+		return
+	char_root = scene.instantiate()
+	char_root.name = "Character"
+	visual.add_child(char_root)
+	char_skel = char_root.find_child("Skeleton3D", true, false)
+	char_anim = char_root.find_child("AnimationPlayer", true, false)
+	_tint_character(char_root, kit)
+	_add_shirt_numbers(char_root, kit)
+	if char_anim != null:
+		char_anim.play("idle")
+		char_current = "idle"
+
+
+func _tint_character(root: Node3D, kit: Dictionary) -> void:
+	var mesh: MeshInstance3D = root.find_child("Mannequin", true, false)
+	if mesh == null:
+		return
+	for i in mesh.mesh.get_surface_count():
+		var base := mesh.mesh.surface_get_material(i)
+		if base == null:
+			continue
+		var mat := base.duplicate() as StandardMaterial3D
+		if mat == null:
+			continue
+		var mat_name := base.resource_name.to_lower()
+		if "shirt_a" in mat_name:
+			mat.albedo_color = kit.secondary if is_keeper else kit.primary
+		elif "shirt_b" in mat_name:
+			mat.albedo_color = kit.primary if is_keeper else kit.secondary
+		elif "shorts" in mat_name:
+			mat.albedo_color = kit.shorts
+		elif "socks" in mat_name:
+			mat.albedo_color = kit.socks
+		elif "skin" in mat_name:
+			kit.skin = mat.albedo_color
+		mesh.set_surface_override_material(i, mat)
+
+
+func _add_shirt_numbers(root: Node3D, kit: Dictionary) -> void:
+	var front := Label3D.new()
+	front.text = str(kit.number)
+	front.font_size = 128
+	front.pixel_size = 0.0019
+	front.modulate = kit.trim
+	front.outline_size = 0
+	front.position = Vector3(0, 1.24, 0.175)
+	front.double_sided = false
+	root.add_child(front)
+	var back := Label3D.new()
+	back.text = str(kit.number)
+	back.font_size = 138
+	back.pixel_size = 0.0021
+	back.modulate = kit.trim
+	back.outline_size = 0
+	back.position = Vector3(0, 1.24, -0.175)
+	back.rotation_degrees = Vector3(0, 180, 0)
+	back.double_sided = false
+	root.add_child(back)
+
+
+func _update_character_anim(delta: float, speed: float) -> void:
+	if char_anim == null:
+		return
+	var want := "idle"
+	var rate := 1.0
+	match state:
+		St.DIVE:
+			want = "jump"
+			rate = 1.25
+		St.GETUP:
+			want = "stand_up"
+			rate = 1.05
+		St.FALL:
+			want = "sit_down"
+			rate = 1.4
+		St.CELEBRATE:
+			want = "jump"
+			rate = 1.0
+		St.KICK:
+			want = "run"
+			rate = 1.5
+		St.SLIDE:
+			want = "run"
+			rate = 1.7
+		St.STUMBLE:
+			want = "walk"
+			rate = 1.55
+		_:
+			if speed > 6.2:
+				want = "run"
+				rate = clampf(speed / 7.4, 0.85, 1.35)
+			elif speed > 0.5:
+				want = "walk"
+				rate = clampf(speed / 3.4, 0.65, 1.45)
+	if want != char_current:
+		char_current = want
+		char_anim.play(want, 0.18)
+		char_anim.seek(0.0, true)
+	char_anim.speed_scale = lerpf(char_anim.speed_scale, rate, delta * 6.0)
 
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
@@ -310,7 +448,7 @@ func max_speed_now() -> float:
 		base *= 0.55
 	elif state == St.SLIDE or state == St.FALL or state == St.GETUP:
 		base = 0.0
-	return base * energy_factor()
+	return base * energy_factor() * speed_mult
 
 
 func _physics_process(delta: float) -> void:
@@ -355,7 +493,16 @@ func _physics_process(delta: float) -> void:
 		if desire.length() > 1.0:
 			desire = desire.normalized()
 		var target := desire * speed_target
-		var rate: float = ACCEL if desire.length() > 0.05 else DECEL
+		var flat_speed := Vector2(velocity.x, velocity.z).length()
+		var rate: float = DECEL * accel_mult
+		if desire.length() > 0.05:
+			# Acceleration fades with speed, and hard direction changes cost momentum.
+			rate = ACCEL * accel_mult * lerpf(1.0, 0.42, clampf(flat_speed / SPRINT_SPEED, 0.0, 1.0))
+			if flat_speed > 1.0:
+				var current_dir := Vector3(velocity.x, 0.0, velocity.z).normalized()
+				var turn_dot := current_dir.dot(desire.normalized())
+				if turn_dot < 0.25:
+					rate *= lerpf(0.45, 0.85, clampf((turn_dot + 1.0) * 0.5, 0.0, 1.0))
 		velocity.x = move_toward(velocity.x, target.x, rate * delta)
 		velocity.z = move_toward(velocity.z, target.z, rate * delta)
 
@@ -364,8 +511,10 @@ func _physics_process(delta: float) -> void:
 	global_position.x = clampf(global_position.x, -RUNOFF_LIMIT_X, RUNOFF_LIMIT_X)
 	global_position.z = clampf(global_position.z, -RUNOFF_LIMIT_Z, RUNOFF_LIMIT_Z)
 
+	_separate_from_players(delta)
 	if _collision_cd <= 0.0 and state == St.NORMAL and Vector2(velocity.x, velocity.z).length() > 6.0:
 		_check_body_collisions()
+	_track_balance(delta)
 
 	_update_stamina(delta)
 	_interact_ball(delta)
@@ -395,16 +544,32 @@ func _knock_down(dir: Vector3, power: float) -> void:
 	if d.length() < 0.01:
 		d = -facing()
 	d = d.normalized()
+	if match_ref.has_method("can_spawn_ragdoll") and not match_ref.can_spawn_ragdoll():
+		# Physics budget reached: keep the hit readable with a scripted fall.
+		velocity = d * (2.5 + power * 0.25)
+		state = St.FALL
+		state_timer = 0.85
+		stamina = maxf(0.0, stamina - 8.0)
+		Sfx.play("tackle", -6.0, randf_range(0.9, 1.1))
+		return
 	ragdoll = Ragdoll.new()
 	match_ref.add_child(ragdoll)
-	ragdoll.build(kit_data, global_position, visual.rotation.y, velocity, d, power)
+	var pose := {
+		"leg_l": leg_l.rotation.x, "knee_l": knee_l.rotation.x if knee_l else 0.0,
+		"leg_r": leg_r.rotation.x, "knee_r": knee_r.rotation.x if knee_r else 0.0,
+		"arm_l": arm_l.rotation.x, "elbow_l": elbow_l.rotation.x if elbow_l else 0.0,
+		"arm_r": arm_r.rotation.x, "elbow_r": elbow_r.rotation.x if elbow_r else 0.0,
+		"lean": visual.rotation.x,
+	}
+	ragdoll.build(kit_data, global_position, visual.rotation.y, velocity, d, power, self, pose)
+	_ragdoll_active = true
 	visual.visible = false
 	marker.visible = false
 	collision_layer = 0
 	collision_mask = 0
 	velocity = Vector3.ZERO
 	state = St.FALL
-	state_timer = 2.5
+	state_timer = 2.6
 	stamina = maxf(0.0, stamina - 12.0)
 	Sfx.play("tackle", -3.0, randf_range(0.85, 1.05))
 	Sfx.buzz(45)
@@ -416,13 +581,24 @@ func _get_up() -> void:
 	if ragdoll != null:
 		ragdoll.queue_free()
 		ragdoll = null
+	if _ragdoll_active:
+		_ragdoll_active = false
+		if match_ref != null and match_ref.has_method("on_ragdoll_end"):
+			match_ref.on_ragdoll_end()
 	visual.visible = true
-	visual.rotation = Vector3(0, visual.rotation.y, 0)
-	visual.position = Vector3.ZERO
+	# Start from the lying pose and rise smoothly instead of snapping upright.
+	visual.rotation = Vector3(-1.0, visual.rotation.y, 0)
+	visual.position = Vector3(0, -0.42, 0)
+	if knee_l:
+		knee_l.rotation.x = 0.9
+	if knee_r:
+		knee_r.rotation.x = 0.9
+	arm_l.rotation.x = -0.9
+	arm_r.rotation.x = -0.9
 	collision_layer = 2
 	collision_mask = 1 | 2
 	state = St.GETUP
-	state_timer = 0.55
+	state_timer = _getup_dur
 	marker.visible = is_user
 	possession = false
 
@@ -431,6 +607,10 @@ func clear_ragdoll() -> void:
 	if ragdoll != null:
 		ragdoll.queue_free()
 		ragdoll = null
+	if _ragdoll_active:
+		_ragdoll_active = false
+		if match_ref != null and match_ref.has_method("on_ragdoll_end"):
+			match_ref.on_ragdoll_end()
 	visual.visible = true
 	visual.rotation = Vector3(0, visual.rotation.y, 0)
 	visual.position = Vector3.ZERO
@@ -470,11 +650,11 @@ func _tick_state(delta: float) -> void:
 func _update_stamina(delta: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length() > 1.0
 	if sprinting and moving:
-		stamina = maxf(0.0, stamina - 15.0 * delta)
+		stamina = maxf(0.0, stamina - 15.0 * delta / stamina_mult)
 	elif state == St.SLIDE:
-		stamina = maxf(0.0, stamina - 6.0 * delta)
+		stamina = maxf(0.0, stamina - 6.0 * delta / stamina_mult)
 	else:
-		stamina = minf(100.0, stamina + 11.0 * delta)
+		stamina = minf(100.0, stamina + 11.0 * delta * stamina_mult)
 
 
 func _interact_ball(delta: float) -> void:
@@ -541,6 +721,54 @@ func _check_body_collisions() -> void:
 			return
 
 
+func _separate_from_players(delta: float) -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	for item in match_ref.players_near(global_position, 0.95):
+		var other: PlayerBody = item
+		if other == self or other.ragdoll != null or other.state == St.FALL:
+			continue
+		var away: Vector3 = global_position - other.global_position
+		away.y = 0.0
+		var dist := away.length()
+		if dist < 0.02 or dist > BODY_RADIUS * 2.0:
+			continue
+		var n := away / dist
+		var overlapping := BODY_RADIUS * 2.0 - dist
+		# Shoulder-to-shoulder contact: shift momentum instead of teleporting.
+		var closing := (velocity - other.velocity).dot(n)
+		if closing < 0.0:
+			velocity += n * (-closing * 0.35)
+			other.velocity -= n * (-closing * 0.25)
+		velocity += n * overlapping * 6.0 * delta
+		other.velocity -= n * overlapping * 3.0 * delta
+		if flat.length() > 6.4 and closing < -3.0 and other.state == St.NORMAL:
+			other._imbalance = minf(1.4, other._imbalance + (-closing) * 0.08)
+
+
+func _track_balance(delta: float) -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var speed := flat.length()
+	if state != St.NORMAL or speed < 0.6:
+		_imbalance = maxf(0.0, _imbalance - delta * 0.9)
+		_turn_lean = lerpf(_turn_lean, 0.0, delta * 4.0)
+		return
+	var yaw := atan2(flat.x, flat.z)
+	var yaw_delta := wrapf(yaw - _last_move_yaw, -PI, PI)
+	_last_move_yaw = yaw
+	var turn_rate := absf(yaw_delta) / maxf(delta, 0.001)
+	var stress := clampf((speed - 6.0) / SPRINT_SPEED, 0.0, 1.0) * turn_rate
+	_turn_lean = lerpf(_turn_lean, clampf(-yaw_delta * 1.3, -0.22, 0.22), delta * 5.0)
+	if stress > 2.4:
+		_imbalance += (stress - 2.4) * delta * 0.55
+	else:
+		_imbalance = maxf(0.0, _imbalance - delta * 0.75)
+	if _imbalance > 1.1:
+		_imbalance = 0.0
+		state = St.STUMBLE
+		state_timer = 0.34
+		Sfx.buzz(10)
+
+
 func kick(dir: Vector3, power: float, lift: float, spin: float) -> bool:
 	if state != St.NORMAL or kick_cooldown > 0.0:
 		return false
@@ -557,11 +785,12 @@ func kick(dir: Vector3, power: float, lift: float, spin: float) -> bool:
 	flat = flat.normalized()
 	if to.length() > 0.05 and flat.dot(to.normalized()) < -0.25:
 		return false
+	power = clampf(power * power_mult, 2.0, 34.0)
 	b.kick(flat, power, lift, spin, team, self)
 	state = St.KICK
 	state_timer = 0.3
 	kick_cooldown = 0.35
-	stamina = maxf(0.0, stamina - power * 0.55)
+	stamina = maxf(0.0, stamina - power * 0.55 / stamina_mult)
 	Sfx.play("kick", clampf(power * 0.35 - 6.0, -12.0, 3.0), randf_range(0.92, 1.06))
 	Sfx.buzz(8)
 	if match_ref.has_method("register_kick"):
@@ -621,20 +850,22 @@ func start_slide() -> void:
 			ball_kicked.emit()
 	for p in match_ref.players_near(global_position, 1.35):
 		if p.team != team and p != self:
-			p.receive_push(slide_dir, 6.0)
+			p.receive_push(slide_dir, 6.0 * strength_mult)
 
 
 func receive_push(dir: Vector3, power: float) -> void:
 	if state == St.SLIDE or ragdoll != null:
 		return
 	var d := Vector3(dir.x, 0.0, dir.z).normalized()
-	velocity += d * power
+	var effective := power / maxf(0.75, strength_mult)
+	velocity += d * effective * 0.82
+	_imbalance = minf(1.6, _imbalance + effective * 0.09)
 	if state == St.NORMAL or state == St.KICK:
-		if power >= 4.6:
-			_knock_down(d, power)
+		if effective >= 4.4:
+			_knock_down(d, effective)
 		else:
 			state = St.STUMBLE
-			state_timer = 0.2
+			state_timer = 0.2 + clampf(power * 0.03, 0.0, 0.18)
 			Sfx.buzz(12)
 
 
@@ -680,8 +911,15 @@ func _animate(delta: float, speed: float) -> void:
 		target_rot.x = -1.15
 		target_y = -0.55
 	elif state == St.GETUP:
-		target_rot.x = -0.55
-		target_y = -0.25
+		var rise: float = clampf(1.0 - state_timer / _getup_dur, 0.0, 1.0)
+		target_rot.x = -1.0 * (1.0 - rise)
+		target_y = -0.42 * (1.0 - rise)
+		if knee_l:
+			knee_l.rotation.x = 0.9 * (1.0 - rise)
+		if knee_r:
+			knee_r.rotation.x = 0.9 * (1.0 - rise)
+		arm_l.rotation.x = -0.9 * (1.0 - rise)
+		arm_r.rotation.x = -0.9 * (1.0 - rise)
 	elif state == St.STUMBLE:
 		target_rot.x = -0.35 + sin(_anim * 30.0) * 0.12
 		target_rot.z = sin(_anim * 24.0) * 0.18
@@ -694,8 +932,11 @@ func _animate(delta: float, speed: float) -> void:
 	elif state == St.KICK:
 		target_rot.x = 0.18
 	elif state == St.NORMAL and speed > 0.5:
-		_lean = lerpf(_lean, clampf(speed / 9.0, 0.0, 1.0) * 0.16, delta * 6.0)
+		var accel := (Vector3(velocity.x, 0.0, velocity.z) - _prev_flat) / maxf(delta, 0.001)
+		var accel_lean := clampf(accel.dot(facing()) * 0.012, -0.1, 0.1)
+		_lean = lerpf(_lean, clampf(speed / 9.0, 0.0, 1.0) * 0.16 + accel_lean, delta * 6.0)
 		target_rot.x = _lean
+		target_rot.z = _turn_lean
 
 	if state == St.NORMAL and speed > 0.4:
 		_stride += delta * (5.5 + speed * 1.35)
@@ -745,9 +986,12 @@ func _animate(delta: float, speed: float) -> void:
 		arm_l.rotation.x = lerpf(arm_l.rotation.x, arm_target, delta * 6.0)
 		arm_r.rotation.x = lerpf(arm_r.rotation.x, arm_target, delta * 6.0)
 
-	visual.rotation.x = lerpf(visual.rotation.x, target_rot.x, delta * 9.0)
-	visual.rotation.z = lerpf(visual.rotation.z, target_rot.z, delta * 9.0)
-	visual.position.y = lerpf(visual.position.y, target_y, delta * 10.0)
+	_prev_flat = Vector3(velocity.x, 0.0, velocity.z)
+	var blend := 9.0 if state != St.GETUP else 6.5
+	visual.rotation.x = lerpf(visual.rotation.x, target_rot.x, delta * blend)
+	visual.rotation.z = lerpf(visual.rotation.z, target_rot.z, delta * blend)
+	visual.position.y = lerpf(visual.position.y, target_y, delta * (10.0 if state != St.GETUP else 7.0))
+	_update_character_anim(delta, speed)
 
 	if marker.visible:
 		_marker_t += delta

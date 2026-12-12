@@ -21,6 +21,7 @@ func build(quality: int = 1) -> void:
 	_build_pitch(quality)
 	_build_goals()
 	_build_boards()
+	_build_boundaries()
 	_build_stands()
 	_build_floodlights()
 
@@ -120,7 +121,7 @@ func _build_pitch(quality: int) -> void:
 	body.collision_mask = 0
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(PITCH_W + 16.0, 0.4, PITCH_L + 24.0)
+	shape.size = Vector3(PITCH_W + 30.0, 0.4, PITCH_L + 36.0)
 	col.shape = shape
 	col.position.y = -0.2
 	body.add_child(col)
@@ -207,6 +208,7 @@ func _goal(side: float) -> void:
 	root.add_child(back_bar)
 
 	_build_net(root, side)
+	_add_post_collider(root, Vector3(0, GOAL_H * 0.5, back_z), Vector3(GOAL_W + 0.4, GOAL_H, 0.12))
 
 
 func _add_post_collider(parent: Node3D, pos: Vector3, size: Vector3) -> void:
@@ -267,7 +269,7 @@ func _build_net(root: Node3D, side: float) -> void:
 
 
 func _build_boards() -> void:
-	var slogans := ["FISIC SOCCER", "JOGUE BONITO", "CHUTEIRA 3D", "OFFLINE E SEM LIMITES", "VILA REBOLA", "FEITO NO BRASIL"]
+	var slogans := ["FISIC SOCCER", "JOGUE BONITO", "CHUTEIRA 3D", "OFFLINE E SEM LIMITES", "CHAPE", "FEITO NO BRASIL"]
 	var colors := [Color(0.05, 0.85, 0.65), Color(0.96, 0.36, 0.22), Color(0.98, 0.83, 0.35)]
 	var index := 0
 	for side in [-1.0, 1.0]:
@@ -325,6 +327,30 @@ func _build_boards() -> void:
 		label.position = Vector3(0, 0.6, side * (PITCH_L * 0.5 + 4.03))
 		label.rotation_degrees = Vector3(0, 180.0 if side > 0 else 0.0, 0)
 		add_child(label)
+
+
+func _build_boundaries() -> void:
+	# Invisible collision boards keep players and ragdolls inside the runoff
+	# instead of sliding off the ground collider.
+	var wall_mat := StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.05, 0.08, 0.09)
+	wall_mat.roughness = 1.0
+	for side in [-1.0, 1.0]:
+		_add_boundary(Vector3(side * 43.4, 1.2, 0), Vector3(0.5, 2.4, 108.0))
+		_add_boundary(Vector3(0, 1.2, side * 54.0), Vector3(86.0, 2.4, 0.5))
+
+
+func _add_boundary(pos: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = pos
+	add_child(body)
 
 
 func _build_stands() -> void:

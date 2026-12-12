@@ -35,9 +35,15 @@ corrida, X carrinho, Tab trocar, Esc pausa.
 - **Física**: bola é `RigidBody3D` livre (nunca "grudada"), com atrito de rolagem,
   curva por rotação, rebote em traves e no chão, transferência de momento no corpo
   a corpo, condução por toques e domínio que reduz a velocidade de bolas fortes.
-- **Jogadores**: `CharacterBody3D` com aceleração/desaceleração, sprint com
-  energia, chute carregado, passe com lead, carrinho, desequilíbrio e comemoração.
-  A locomoção é responsiva por cápsula; a queda é **ragdoll físico** (ver abaixo).
+- **Jogadores**: `CharacterBody3D` com aceleração/desaceleração progressiva,
+  penalidade em curvas fechadas, sprint com energia, chute carregado, passe com
+  lead, carrinho, separação corporal, desequilíbrio e comemoração. A locomoção é
+  responsiva por cápsula; a queda é **ragdoll físico** (ver abaixo).
+- **Personagens**: os 8 modelos GLB do pacote do mannequin entram em campo com
+  animações de idle/andar/correr/mergulhar/levantar do próprio rig e uniforme
+  recolorido para o clube. Cada um tem atributos próprios (velocidade, aceleração,
+  potência de chute, energia e força), exibidos no elenco do menu. Goleiros usam
+  Laranja/Neon; a pele do ragdoll acompanha o personagem.
 - **IA offline**: máquina de estados por função (goleiro, zagueiro, meio, ataque)
   com perseguição com predição, marcação, pressão, passe, finalização, defesa de
   goleiro com mergulho e três níveis de dificuldade (reação, precisão, agressão).
@@ -50,13 +56,15 @@ corrida, X carrinho, Tab trocar, Esc pausa.
   pausa, resultado, tutorial e ajustes persistentes (`user://settings.cfg`).
 - **Controles touch**: multitouch real (analógico + botões simultâneos), feedback
   visual, vibração opcional, opacidade/escala, canhoto e layout arrastável.
-- **Ragdoll**: cada jogador monta sob demanda um rig de 11 corpos rígidos e 9 juntas
-  (pelve, tronco, cabeça, braços, antebraços, coxas e canelas) em
-  `scripts/entities/ragdoll.gd`. Modelo low-poly facetado com elmos/joelhos
-  segmentados, faixas de uniforme e número nas costas (`scripts/world/lowpoly.gd`). Ele
-  substitui o corpo em carrinhos, choques acima de ~8,6 m/s e dives: os corpos
-  tombam com impulso, colidem com gramado e bola, e o jogador se levanta depois.
-  A cápsula de gameplay fica desativada durante a queda e volta ao levantar.
+- **Ragdoll**: cada jogador monta sob demanda um rig de 11 corpos rígidos e 10
+  juntas `Generic6DOFJoint3D` com limites anatômicos (coluna, pescoço, ombros,
+  cotovelos, quadris e joelhos) em `scripts/entities/ragdoll.gd`. Massas realistas,
+  autocolisão entre membros, CCD nos segmentos rápidos e impulso coerente com a
+  pose atual do jogador. Ele substitui o corpo em carrinhos, choques acima de
+  ~8,6 m/s e dives: os corpos tombam, colidem com gramado, bola, placas e outros
+  jogadores, e o jogador se levanta com transição suave. A cápsula de gameplay
+  fica desativada durante a queda e volta ao levantar; no máximo 3 ragdolls
+  simultâneos para manter o FPS.
 - **Áudio**: síntese procedural (chute, passe, apito, gol, trave, carrinho, torcida).
 
 ## Estrutura
@@ -102,7 +110,7 @@ landscape, `permissions/internet=false` e `permissions/vibrate=true`.
 Gere uma keystore e preencha `keystore/release*` em `export_presets.cfg`:
 
 ```bash
-keytool -genkeypair -v -keystore rebola-release.keystore -alias rebola \
+keytool -genkeypair -v -keystore fisicsoccer-release.keystore -alias fisicsoccer \
   -keyalg RSA -keysize 2048 -validity 10000
 godot --headless --path . --export-release "Android" build/FisicSoccer-release.apk
 ```

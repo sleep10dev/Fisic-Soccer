@@ -50,6 +50,7 @@ var _celebrate_t := 0.0
 
 func setup(cfg: Dictionary) -> void:
 	config = cfg
+	ragdoll_count = 0
 	half_length = float(cfg.get("minutes", 3)) * 60.0
 	user_side = 0
 
@@ -578,11 +579,24 @@ func register_tackle(team: int) -> void:
 	stats.tackles[team] += 1
 
 
+var ragdoll_count := 0
+const MAX_RAGDOLLS := 3
+
+
+func can_spawn_ragdoll() -> bool:
+	return ragdoll_count < MAX_RAGDOLLS
+
+
 func on_ragdoll(player: PlayerBody) -> void:
+	ragdoll_count += 1
 	camera.add_shake(0.18)
 	if player == controlled:
 		charge = 0.0
 		charging = false
+
+
+func on_ragdoll_end() -> void:
+	ragdoll_count = maxi(0, ragdoll_count - 1)
 
 
 func clock_text() -> String:

@@ -17,6 +17,8 @@ var _card_a_swatch: Panel
 var _card_b_swatch: Panel
 var _card_a_name: Label
 var _card_b_name: Label
+var _card_a_chars: Label
+var _card_b_chars: Label
 var _card_a_short: Label
 var _card_b_short: Label
 var _layout_note: Label
@@ -241,6 +243,9 @@ func _team_card(is_a: bool) -> PanelContainer:
 	var name_lbl := UIKit.make_label("---", 21)
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(name_lbl)
+	var chars_lbl := UIKit.make_label("", 11, UIKit.MUTED)
+	chars_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(chars_lbl)
 	var hint := UIKit.make_label("TOQUE PARA TROCAR", 11, Color(1, 1, 1, 0.35))
 	vb.add_child(hint)
 
@@ -248,10 +253,12 @@ func _team_card(is_a: bool) -> PanelContainer:
 		_card_a_swatch = swatch
 		_card_a_name = name_lbl
 		_card_a_short = short_lbl
+		_card_a_chars = chars_lbl
 	else:
 		_card_b_swatch = swatch
 		_card_b_name = name_lbl
 		_card_b_short = short_lbl
+		_card_b_chars = chars_lbl
 	return card
 
 
@@ -442,11 +449,11 @@ func _cycle_team(is_a: bool) -> void:
 
 
 func _refresh_cards() -> void:
-	_apply_card(_card_a_swatch, _card_a_name, _card_a_short, club_a)
-	_apply_card(_card_b_swatch, _card_b_name, _card_b_short, club_b)
+	_apply_card(_card_a_swatch, _card_a_name, _card_a_short, _card_a_chars, club_a)
+	_apply_card(_card_b_swatch, _card_b_name, _card_b_short, _card_b_chars, club_b)
 
 
-func _apply_card(swatch: Panel, name_label: Label, short_label: Label, club: int) -> void:
+func _apply_card(swatch: Panel, name_label: Label, short_label: Label, chars_label: Label, club: int) -> void:
 	if swatch == null:
 		return
 	for child in swatch.get_children():
@@ -461,6 +468,12 @@ func _apply_card(swatch: Panel, name_label: Label, short_label: Label, club: int
 	swatch.add_child(stripe)
 	name_label.text = t.name
 	short_label.text = t.short
+	if chars_label != null:
+		var roster: Array[String] = []
+		for i in Teams.FORMATION.size():
+			var role: String = Teams.FORMATION[i].role
+			roster.append(str(Teams.character_for(club, i, role).name))
+		chars_label.text = "ELENCO: " + " · ".join(roster)
 	short_label.add_theme_color_override("font_color", t.primary.lightened(0.35))
 
 
