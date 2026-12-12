@@ -2,32 +2,35 @@
 
 **Futebol 3D com física dinâmica, partidas 5v5 e uma experiência arcade para Android.**
 
-O **Fisic Soccer** é um jogo independente de futebol desenvolvido na Godot. A proposta é oferecer partidas rápidas e divertidas, com movimentação dinâmica, física realista e uma experiência adaptada para dispositivos móveis.
+O **Fisic Soccer** é um jogo independente de futebol desenvolvido em **Godot 4.5 e GDScript**. A proposta é oferecer partidas rápidas e divertidas, com movimentação dinâmica, física realista e uma experiência adaptada para dispositivos móveis.
 
 ## 💡 Sobre o projeto
 
 O objetivo é criar um jogo de futebol com identidade própria, reunindo clubes, personagens, uniformes e sistemas desenvolvidos especialmente para o projeto.
 
-O jogo também pode ser aproveitado offline, sem depender de uma conexão com a internet.
+O jogo funciona offline, sem depender de conexão com a internet, e também possui build desktop para testes.
 
 ## ✅ Principais recursos
 
-- Partidas de futebol 5 contra 5.
-- Inteligência artificial para jogadores e goleiros.
-- Física dinâmica da bola, com passes, chutes e colisões.
-- Sistema de corrida, energia e carrinhos.
-- Personagens com características e habilidades próprias.
-- Animações de movimento e reações físicas.
-- Câmera em terceira pessoa, posicionada atrás do jogador e próxima à altura dos ombros.
-- Controles adaptados para telas touchscreen.
-- Opção de personalização dos controles e layout para canhotos.
-- Menus, placar, cronômetro, pausa e resultado das partidas.
-- Efeitos sonoros e áudio do ambiente.
-- Funcionamento offline.
+- Partidas de futebol 5 contra 5, com dois tempos e regras completas.
+- Inteligência artificial para jogadores de linha e goleiros.
+- Bola física livre, com passes, chutes, curva, quique e rolagem.
+- Movimentação com aceleração, sprint, energia, carrinhos e desequilíbrio.
+- Ragdoll físico com juntas anatômicas e recuperação suave.
+- Oito personagens com características e atributos próprios.
+- Estádio 3D com campo, arquibancadas, traves e rede.
+- Câmera em terceira pessoa, atrás do jogador e próxima à altura dos ombros.
+- Controles touchscreen com layout ajustável e opção para canhotos.
+- Menus, placar, cronômetro, pausa, resultado e áudio procedural.
+- Funcionamento 100% offline.
+
+## ⚽ Estádio e bola
+
+- **Estádio:** modelo `football-stadium.glb` fornecido pelo projeto, alinhado à área de jogo de 100 × 64 m, com colisão no gramado, traves, rede e limites.
+- **Bola:** modelo Adidas Cafusa convertido do arquivo `.blend` fornecido. A física original foi preservada: `RigidBody3D`, colisão esférica de 0,16 m, massa, gravidade, quique, atrito, rolagem e chutes.
+- Como as texturas externas do `.blend` não vieram no pacote, o visual da Cafusa utiliza um shader procedural sobre a geometria original.
 
 ## 🏟️ Clubes
-
-O Fisic Soccer conta com seis clubes fictícios, cada um com sua própria identidade visual.
 
 | Clube | Sigla | Cor |
 |---|---|---|
@@ -40,8 +43,6 @@ O Fisic Soccer conta com seis clubes fictícios, cada um com sua própria identi
 
 ## 🧍 Personagens
 
-O jogo possui oito personagens, com diferentes características e estilos de jogo.
-
 | Personagem | Característica |
 |---|---|
 | Esmeralda | Equilibrada |
@@ -53,15 +54,7 @@ O jogo possui oito personagens, com diferentes características e estilos de jog
 | Laranja | Goleira |
 | Neon | Goleira ágil |
 
-## ⚽ Estádio e bola
-
-- **Estádio:** modelo `football-stadium.glb` fornecido pelo projeto, alinhado à área de jogo de 100 x 64 m, com gramado, traves e limites com colisão. Crédito: “Football Stadium” por vinish.dev, CC BY 4.0.
-- **Bola:** modelo Adidas Cafusa convertido do `.blend` fornecido. A representação visual foi trocada, mas a física continua a mesma: `RigidBody3D`, colisão esférica de 0,16 m de raio, massa, gravidade, quique, atrito, rolagem e chutes.
-- Como as texturas externas do `.blend` não vieram no pacote, o visual da Cafusa usa um shader procedural sobre a geometria original.
-
 ## 🎮 Controles
-
-Os controles foram pensados para oferecer uma experiência simples e intuitiva.
 
 - **Analógico:** movimentar e girar o jogador.
 - **PASSE:** passar a bola para um companheiro.
@@ -70,27 +63,15 @@ Os controles foram pensados para oferecer uma experiência simples e intuitiva.
 - **CARRINHO:** roubar a bola e desequilibrar o adversário.
 - **TROCAR:** alternar o jogador controlado.
 
-Teclado no desktop: WASD/setas, J passe, K chute, Shift corrida, X carrinho, Tab trocar e Esc pausa.
+No desktop: WASD/setas para mover, J para passe, K para chute, Shift para corrida, X para carrinho, Tab para trocar e Esc para pausar.
 
-## 🧱 Estrutura
+## 📱 Plataforma
 
-```
-main.tscn                 cena raiz
-scripts/main.gd           shell do app: menu, partida, pausa, resultado
-scripts/autoload/         settings, áudio procedural, clubes/formação/personagens
-scripts/core/match.gd     regras, estados, câmera, estatísticas, input
-scripts/entities/         ball.gd, player.gd, brain.gd, ragdoll.gd
-scripts/world/            stadium.gd, camera_rig.gd, pitch.gdshader
-scripts/ui/               ui_kit, menu, HUD, touch, pausa, resultado
-assets/characters/        8 personagens GLB derivados do mannequin
-assets/ball/              modelo Adidas Cafusa (GLB) e créditos
-assets/stadium/           estádio fornecido (GLB) e créditos
-tests/                    física, bola, câmera, ragdoll, IA e screenshots
-```
+**Android 7.0 ou superior**, em modo paisagem, com 1 GB de RAM ou mais. Build desktop disponível para desenvolvimento e testes.
 
 ## 🔨 Build
 
-Pré-requisitos: Godot 4.5 com templates de exportação, JDK 17 e Android SDK (platform 35, build-tools 34+).
+Pré-requisitos: Godot 4.5 com templates de exportação, JDK 17 e Android SDK.
 
 ```bash
 godot --headless --path . --export-debug "Android" build/FisicSoccer.apk
@@ -98,13 +79,14 @@ godot --headless --path . --export-release "Android" build/FisicSoccer-release.a
 godot --headless --path . --export-release "Windows Desktop" build/FisicSoccer.exe
 ```
 
-## 📱 Plataforma
-
-Android 7.0 ou superior, landscape, 1 GB de RAM ou mais. Também há build desktop para testes.
-
 ## 🎯 Objetivo
 
 Construir uma experiência de futebol independente, com personalidade própria, física diferenciada e foco na diversão.
+
+## 📝 Créditos
+
+- Estádio: “Football Stadium” por vinish.dev, licença CC BY 4.0.
+- Bola: modelo Adidas Cafusa fornecido pelo responsável do projeto.
 
 ---
 
