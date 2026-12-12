@@ -4,8 +4,6 @@
 
 Fisic Soccer é um jogo de futebol independente, 100% offline, com partidas rápidas, ragdoll anatômico e um árbitro que muda conforme a dificuldade escolhida.
 
-![Menu](screenshots/menu.png)
-![Partida](screenshots/match.png)
 
 ## Destaques
 
