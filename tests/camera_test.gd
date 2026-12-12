@@ -21,6 +21,7 @@ func _ready() -> void:
 		var now := m.camera.cam.global_position
 		max_step = maxf(max_step, now.distance_to(last))
 		last = now
+	print("player y=%.2f smooth=%.2f focus=%s" % [p.global_position.y, m.camera._smooth_pos.y, str(m.camera.focus_player.global_position)])
 	await _check("run", p)
 	print("max camera step: %.2f m" % max_step)
 	if max_step > 0.9:
@@ -36,9 +37,10 @@ func _ready() -> void:
 	blocker.brain = null
 	blocker.move_input = Vector3.ZERO
 	blocker.velocity = Vector3.ZERO
-	var cam_mid: Vector3 = (m.camera.cam.global_position + focus.global_position) * 0.5
-	blocker.global_position = Vector3(cam_mid.x, 0.0, cam_mid.z)
 	for i in 40:
+		var cam_mid: Vector3 = (m.camera.cam.global_position + focus.global_position) * 0.5
+		blocker.global_position = Vector3(cam_mid.x, 0.0, cam_mid.z)
+		blocker.velocity = Vector3.ZERO
 		await get_tree().physics_frame
 	var closest: Vector3 = Geometry3D.get_closest_point_to_segment(blocker.global_position + Vector3.UP * 1.1, m.camera.cam.global_position, focus.global_position + Vector3.UP * 1.1)
 	print("occluder fade: %.2f dist=%.2f" % [blocker.camera_fade(), (blocker.global_position + Vector3.UP * 1.1).distance_to(closest)])
@@ -66,7 +68,8 @@ func _ready() -> void:
 	get_tree().quit(0 if failures.is_empty() else 1)
 
 
-func _check(label: String, p: PlayerBody) -> void:
+func _check(label: String, _p: PlayerBody) -> void:
+	var p: PlayerBody = m.controlled
 	var cam := m.camera.cam.global_position
 	var to_cam := Vector3(cam.x - p.global_position.x, 0, cam.z - p.global_position.z).normalized()
 	var facing := Vector3(sin(p.visual.rotation.y), 0, cos(p.visual.rotation.y))

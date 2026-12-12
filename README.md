@@ -9,9 +9,11 @@ Fisic Soccer é um jogo de futebol independente, 100% offline, com partidas ráp
 
 ## Destaques
 
-- Partidas 5v5 com dois tempos, IA de linha e goleiros.
+- Partidas 5v5 com dois tempos, IA com pressão, cobertura e corridas de apoio.
 - Bola física livre: passe, chute com carga, curva, quique e rolagem.
 - Movimentação com aceleração, sprint, energia, carrinho e desequilíbrio.
+- Câmera que enquadra jogador e bola, abrindo o campo quando a jogada se afasta.
+- Controles touch multi-touch, com botões redimensionáveis e layout editável.
 - Ragdoll com juntas anatômicas usando o próprio modelo do personagem.
 - Oito personagens com atributos próprios e seis clubes originais.
 - Clima com quatro condições, chuva em partículas e refletores noturnos.

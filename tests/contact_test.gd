@@ -12,6 +12,8 @@ func _ready() -> void:
 	add_child(m)
 	m.autoplay = false
 	m.setup({"team": 0, "opponent": 1, "minutes": 1, "difficulty": 1})
+	# Physics only: the referee has its own suite, keep play uninterrupted here.
+	m.rules.fouls = false
 	await get_tree().create_timer(1.5).timeout
 	await _test_player_contact()
 	await _test_ball_contact()

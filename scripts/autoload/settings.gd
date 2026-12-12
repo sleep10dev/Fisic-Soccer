@@ -28,12 +28,12 @@ var weather_last: int = -1
 var layout: Dictionary = {}
 
 const DEFAULT_LAYOUT := {
-	"stick": Vector2(0.145, 0.70),
-	"pass": Vector2(0.760, 0.845),
-	"shoot": Vector2(0.880, 0.730),
-	"sprint": Vector2(0.965, 0.545),
-	"tackle": Vector2(0.815, 0.600),
-	"switch": Vector2(0.660, 0.660),
+	"stick": Vector2(0.150, 0.705),
+	"pass": Vector2(0.765, 0.860),
+	"shoot": Vector2(0.900, 0.720),
+	"sprint": Vector2(0.962, 0.520),
+	"tackle": Vector2(0.822, 0.600),
+	"switch": Vector2(0.672, 0.660),
 }
 
 

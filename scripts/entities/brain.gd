@@ -1,6 +1,7 @@
 class_name Brain
 extends RefCounted
-## Offline team AI: chase, support, mark, press, pass, shoot and keeper logic.
+## Offline team AI: chase, cover, support runs, marking, passing, shooting and
+## keeper logic. Only one player presses the ball; the next one covers the gap.
 
 var p: PlayerBody
 var m: Node
@@ -59,11 +60,15 @@ func think(delta: float) -> void:
 		return
 
 	if possessor != null and possessor.team == p.team:
-		_support(ball, atk, target_goal)
+		_support(ball, atk, target_goal, own_goal)
 		return
 
 	if _is_chaser(ball):
 		_press(ball, atk, own_goal, dist_ball)
+		return
+
+	if _is_cover(ball):
+		_cover(ball, own_goal)
 		return
 
 	_shape(ball, atk, own_goal, target_goal)
@@ -74,19 +79,29 @@ func _on_ball(ball, atk: float, target_goal: Vector3, dist_ball: float) -> void:
 	var pressure: float = _nearest_opponent_dist(p.global_position)
 	p.sprinting = true
 
-	if pass_cd <= 0.0 and p.kick_cooldown <= 0.0:
-		if dist_goal < 23.0 and absf(p.global_position.x) < 24.0 and dist_ball < 1.5:
-			var angle_ok := true
+	if pass_cd <= 0.0 and p.kick_cooldown <= 0.0 and dist_ball < 1.6:
+		var angle_ok := absf(p.global_position.x) < 24.0 or dist_goal < 16.0
+		if dist_goal < 23.0 and angle_ok:
 			var shot_chance: float = clampf(1.25 - dist_goal / 22.0, 0.1, 0.95)
 			if pressure < 3.0:
 				shot_chance += 0.25
+			if absf(p.global_position.x) > 17.0:
+				shot_chance -= 0.3
 			if rng.randf() < shot_chance:
-				var aim := target_goal + Vector3(rng.randf_range(-2.7, 2.7), 0, 0)
+				var aim := target_goal + Vector3(rng.randf_range(-2.4, 2.4), 0, 0)
 				if p.shoot_at(aim, _accuracy()):
 					pass_cd = 0.7
 					return
 
-		if (pressure < 4.6 or rng.randf() < 0.2) and dist_ball < 1.7:
+		if pressure < 5.0 or rng.randf() < 0.25:
+			# Through ball: a mate already running in behind gets the pass into
+			# space instead of at his feet.
+			var runner = _running_mate(atk)
+			if runner != null and rng.randf() < 0.45:
+				var lead: Vector3 = runner.global_position + Vector3(0, 0, atk * 7.0) + runner.velocity * 0.35
+				if p.pass_to(lead, 1.0, true):
+					pass_cd = 0.8
+					return
 			var mate = _best_pass_target(atk)
 			if mate != null:
 				var lead: Vector3 = mate.global_position + mate.velocity * 0.28
@@ -94,6 +109,14 @@ func _on_ball(ball, atk: float, target_goal: Vector3, dist_ball: float) -> void:
 				if p.pass_to(lead, 0.0, dist > 24.0):
 					pass_cd = 0.55
 					return
+
+		if pressure < 2.6 and dist_goal > 30.0 and rng.randf() < 0.12:
+			# Nothing on: clear the danger upfield instead of losing the ball.
+			var clear_dir: Vector3 = (target_goal - p.global_position)
+			clear_dir.y = 0.0
+			if p.kick(clear_dir.normalized(), 20.0, 0.35, 0.0):
+				pass_cd = 0.9
+				return
 
 	var dir: Vector3 = target_goal - p.global_position
 	dir.y = 0.0
@@ -130,20 +153,41 @@ func _press(ball, atk: float, own_goal: Vector3, dist_ball: float) -> void:
 			p.shoot_at(m.goal_target(p.team), _accuracy() * 0.6)
 
 
-func _support(ball, atk: float, target_goal: Vector3) -> void:
-	var base := p.home
-	var want: Vector3 = base
-	var dist_goal: float = p.global_position.distance_to(target_goal)
-	if p.role == "ATT":
-		want = Vector3(p.home.x * 0.75, 0, target_goal.z - atk * 12.0)
-	elif p.role == "MID":
-		want = Vector3(p.home.x * 0.8, 0, target_goal.z - atk * 24.0)
-	elif p.role == "DEF":
-		want = Vector3(p.home.x, 0, target_goal.z - atk * 38.0)
-	want.x = clampf(want.x + (ball.global_position.x - want.x) * 0.25, -27.0, 27.0)
+func _cover(ball, own_goal: Vector3) -> void:
+	# Second defender drops goal-side of the ball instead of joining the chase.
+	var ball_pos: Vector3 = ball.global_position
+	ball_pos.y = 0.0
+	var to_goal: Vector3 = own_goal - ball_pos
+	to_goal.y = 0.0
+	if to_goal.length() < 0.5:
+		to_goal = Vector3(0, 0, -1)
+	var spot: Vector3 = ball_pos + to_goal.normalized() * 5.5
+	spot.x = ball_pos.x * 0.25 + spot.x * 0.75
+	_steer_to(spot)
+	p.sprinting = p.global_position.distance_to(spot) > 2.0
 
-	if p.role == "ATT" and dist_goal < 30.0:
-		want.x += 6.0 * signf(ball.global_position.x) if absf(ball.global_position.x) > 4.0 else 0.0
+
+func _support(ball, atk: float, target_goal: Vector3, own_goal: Vector3) -> void:
+	var ball_pos: Vector3 = ball.global_position
+	var want: Vector3 = p.home
+	var ball_to_goal: float = target_goal.z - ball_pos.z
+
+	if p.role == "ATT":
+		# Attackers attack space: near post when the ball is wide, far post when
+		# it comes down the middle, and stay onside of the last defender.
+		var side: float = signf(ball_pos.x) if absf(ball_pos.x) > 3.0 else 1.0
+		if absf(ball_to_goal) < 38.0:
+			want = Vector3(side * 7.5, 0, target_goal.z - atk * 9.0)
+		else:
+			want = Vector3(p.home.x * 0.85 + ball_pos.x * 0.25, 0, ball_pos.z + atk * 9.0)
+	elif p.role == "MID":
+		want = Vector3(ball_pos.x * 0.45, 0, ball_pos.z - atk * 12.0)
+		if absf(ball_to_goal) < 30.0:
+			want.z = target_goal.z - atk * 20.0
+	elif p.role == "DEF":
+		want = Vector3(p.home.x, 0, own_goal.z + atk * (18.0 + clampf(absf(ball_pos.x) * 0.1, 0.0, 4.0)))
+	want.x = clampf(want.x, -26.0, 26.0)
+	want.z = clampf(want.z, -48.0, 48.0)
 	_steer_to(want)
 	p.sprinting = p.global_position.distance_to(want) > 7.0
 
@@ -225,8 +269,9 @@ func _keeper(ball, atk: float, own_goal: Vector3) -> void:
 	_steer_to(target)
 	p.sprinting = target.distance_to(p.global_position) > 2.0
 
+	# Claim a high ball that drops into his reach, otherwise play out quickly.
 	if ball_in_box and p.ball_distance() < 1.4 and p.state == PlayerBody.St.NORMAL:
-		if rng.randf() < 0.5:
+		if rng.randf() < 0.65:
 			p.pass_to(m.best_outlet(p), 4.0, true)
 
 
@@ -243,6 +288,33 @@ func _is_chaser(ball) -> bool:
 			best_d = d
 			best = mate
 	return best == p
+
+
+func _is_cover(ball) -> bool:
+	# Only the second-closest outfield player covers, and only when the chasing
+	# team is defending its own half.
+	var own_goal: Vector3 = m.goal_target(1 - p.team)
+	if (own_goal.z - ball.global_position.z) * m.attack_sign(p.team) > 45.0:
+		return false
+	var predicted: Vector3 = ball.global_position + ball.linear_velocity * 0.3
+	predicted.y = 0.0
+	var first = null
+	var second = null
+	var first_d := 1e9
+	var second_d := 1e9
+	for mate in m.team_players(p.team):
+		if mate.is_keeper or mate.is_user:
+			continue
+		var d: float = mate.global_position.distance_to(predicted)
+		if d < first_d:
+			second_d = first_d
+			second = first
+			first_d = d
+			first = mate
+		elif d < second_d:
+			second_d = d
+			second = mate
+	return second == p
 
 
 func _marking_target(want: Vector3):
@@ -274,6 +346,26 @@ func _best_pass_target(atk: float):
 			score -= 26.0
 		if mate.global_position.z * atk > 45.0:
 			score -= 8.0
+		if score > best_score:
+			best_score = score
+			best = mate
+	return best
+
+
+func _running_mate(atk: float):
+	var best = null
+	var best_score := -1e9
+	for mate in m.team_players(p.team):
+		if mate == p or mate.is_keeper:
+			continue
+		var ahead: float = (mate.global_position.z - p.global_position.z) * atk
+		if ahead < 6.0:
+			continue
+		var speed: float = Vector2(mate.velocity.x, mate.velocity.z).length()
+		if speed < 3.0:
+			continue
+		var open: float = _nearest_opponent_dist(mate.global_position)
+		var score: float = ahead * 0.5 + open * 0.8
 		if score > best_score:
 			best_score = score
 			best = mate
