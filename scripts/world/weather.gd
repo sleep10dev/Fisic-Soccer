@@ -54,10 +54,24 @@ func _ensure_sky() -> void:
 	sky3d.sky.fog_density = 0.0025
 	sky3d.sky.cumulus_coverage = 0.3
 	sky3d.sky.cirrus_coverage = 0.3
-	sky3d.sun.shadow_enabled = _quality > 0
+	_configure_sun()
 	sky3d.moon.shadow_enabled = false
 	if not _values.is_empty():
 		_apply(true)
+
+
+func _configure_sun() -> void:
+	var sun := sky3d.sun
+	sun.shadow_enabled = _quality > 0
+	if _quality <= 0:
+		return
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if _quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 58.0 + float(_quality) * 16.0
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.9
+	sun.shadow_bias = 0.028
+	sun.shadow_normal_bias = 1.25
+	sun.shadow_blur = 1.6 if _quality >= 2 else 1.0
 
 
 func start_match() -> void:

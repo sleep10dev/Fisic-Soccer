@@ -76,6 +76,8 @@ var stamina_mult := 1.0
 var strength_mult := 1.0
 var _collision_cd := 0.0
 var _steer_dir := Vector3.ZERO
+var idle_motion: IdleMotion
+var blob: MeshInstance3D
 
 
 func setup(p_match: Node, p_team: int, p_club: int, p_role: String, p_index: int, p_home: Vector3) -> void:
@@ -109,6 +111,9 @@ func setup(p_match: Node, p_team: int, p_club: int, p_role: String, p_index: int
 	strength_mult = float(character.get("strength", 1.0))
 	_build_visual(kit_data)
 	_build_marker()
+	blob = VisualFX.blob_shadow(Vector2(1.0, 1.35), 0.26)
+	blob.position.y = 0.016
+	add_child(blob)
 
 
 func _build_visual(kit: Dictionary) -> void:
@@ -226,6 +231,10 @@ func _attach_character(kit: Dictionary) -> void:
 	char_anim = char_root.find_child("AnimationPlayer", true, false)
 	_tint_character(char_root, kit)
 	_add_shirt_numbers(char_root, kit)
+	if char_skel != null:
+		idle_motion = IdleMotion.new()
+		idle_motion.phase = float(number) * 0.43
+		char_skel.add_child(idle_motion)
 	if char_anim != null:
 		char_anim.play("idle")
 		char_current = "idle"
@@ -255,6 +264,7 @@ func _tint_character(root: Node3D, kit: Dictionary) -> void:
 			mat.albedo_color = kit.socks
 		elif "skin" in mat_name:
 			kit.skin = mat.albedo_color
+		VisualFX.dress_character(mat, mat_name)
 		mesh.set_surface_override_material(i, mat)
 		char_materials.append(mat)
 
@@ -512,6 +522,9 @@ func _physics_process(delta: float) -> void:
 	kick_cooldown = maxf(0.0, kick_cooldown - delta)
 	_anim += delta
 	_collision_cd = maxf(0.0, _collision_cd - delta)
+	if idle_motion != null:
+		var still := state == St.NORMAL and ragdoll == null and active and Vector2(velocity.x, velocity.z).length() < 0.35
+		idle_motion.weight = move_toward(idle_motion.weight, 1.0 if still else 0.0, delta * 2.6)
 
 	if ragdoll != null:
 		_tick_ragdoll(delta)
@@ -594,6 +607,8 @@ func _tick_ragdoll(delta: float) -> void:
 		return
 	var c: Vector3 = ragdoll.center()
 	global_position = Vector3(clampf(c.x, -46.0, 46.0), 0.0, clampf(c.z, -66.0, 66.0))
+	if blob != null:
+		blob.scale = Vector3(1.6, 1.0, 1.9)
 	velocity = Vector3.ZERO
 	move_input = Vector3.ZERO
 	state_timer -= delta
@@ -656,6 +671,8 @@ func _get_up() -> void:
 		if match_ref != null and match_ref.has_method("on_ragdoll_end"):
 			match_ref.on_ragdoll_end()
 	visual.visible = true
+	if blob != null:
+		blob.scale = Vector3.ONE
 	# Start from the lying pose and rise smoothly instead of snapping upright.
 	_getup_roll = -1.0 if face_up else 1.0
 	visual.rotation = Vector3(_getup_roll, settle_yaw, 0)
@@ -684,6 +701,8 @@ func clear_ragdoll() -> void:
 		if match_ref != null and match_ref.has_method("on_ragdoll_end"):
 			match_ref.on_ragdoll_end()
 	visual.visible = true
+	if blob != null:
+		blob.scale = Vector3.ONE
 	visual.rotation = Vector3(0, visual.rotation.y, 0)
 	visual.position = Vector3.ZERO
 	collision_layer = 2

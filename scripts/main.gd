@@ -21,6 +21,8 @@ var _edit_touch: TouchControls
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_apply_graphics()
+	Settings.changed.connect(_apply_graphics)
 	_build_ui()
 	_build_menu_world()
 	_show_menu()
@@ -41,6 +43,9 @@ func _build_ui() -> void:
 	ui_root.theme = UIKit.theme()
 	ui_layer.add_child(ui_root)
 
+	var grade := ScreenGrade.new()
+	ui_root.add_child(grade)
+
 	results = ResultsOverlay.new()
 	results.rematch.connect(_rematch)
 	results.to_menu.connect(_back_to_menu)
@@ -53,12 +58,31 @@ func _build_ui() -> void:
 	ui_root.add_child(pause_overlay)
 
 
+func _apply_graphics() -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	match clampi(Settings.quality, 0, 3):
+		0:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.use_debanding = false
+		1:
+			vp.msaa_3d = Viewport.MSAA_2X
+			vp.use_debanding = false
+		2:
+			vp.msaa_3d = Viewport.MSAA_4X
+			vp.use_debanding = true
+		_:
+			vp.msaa_3d = Viewport.MSAA_4X
+			vp.use_debanding = true
+
+
 func _build_menu_world() -> void:
 	menu_world = Node3D.new()
 	add_child(menu_world)
 	var stadium := Stadium.new()
 	menu_world.add_child(stadium)
-	stadium.build(clampi(Settings.quality, 0, 2))
+	stadium.build(clampi(Settings.quality, 0, 3))
 	menu_cam = Camera3D.new()
 	menu_cam.fov = 66.0
 	menu_cam.near = 0.2

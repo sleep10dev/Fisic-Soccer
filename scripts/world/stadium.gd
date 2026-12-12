@@ -37,6 +37,7 @@ func _build_supplied_stadium() -> void:
 		return
 	var model: Node3D = scene.instantiate()
 	model.name = "FootballStadium"
+	VisualFX.dress_stadium(model)
 	model.scale = Vector3.ONE * MODEL_SCALE
 	model.rotation.y = -PI / 2.0
 	model.position = Vector3(0, -0.01, 0)

@@ -9,6 +9,7 @@ var last_touch_team := -1
 var last_touch: Node = null
 var _spin_curve := 1.0
 var _last_bounce := 0.0
+var blob: MeshInstance3D
 
 
 func _ready() -> void:
@@ -54,6 +55,10 @@ func _ready() -> void:
 		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(visual)
 
+	blob = VisualFX.blob_shadow(Vector2(0.62, 0.62), 0.3)
+	blob.top_level = true
+	add_child(blob)
+
 	var listener := AudioStreamPlayer3D.new()
 	listener.name = "Bounce"
 	add_child(listener)
@@ -93,6 +98,16 @@ func hold() -> void:
 func release() -> void:
 	freeze = false
 	sleeping = false
+
+
+func _physics_process(delta: float) -> void:
+	if blob == null:
+		return
+	blob.global_position = Vector3(global_position.x, 0.018, global_position.z)
+	var height := maxf(0.0, global_position.y - RADIUS)
+	var k := clampf(1.0 - height / 2.2, 0.0, 1.0)
+	blob.visible = k > 0.05
+	blob.scale = Vector3.ONE * (0.65 + k * 0.55)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:

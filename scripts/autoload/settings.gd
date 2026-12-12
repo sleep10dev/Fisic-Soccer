@@ -60,7 +60,7 @@ func load_settings() -> void:
 	cam_sensitivity = cfg.get_value("camera", "sensitivity", cam_sensitivity)
 	sfx_volume = cfg.get_value("audio", "sfx", sfx_volume)
 	crowd_volume = cfg.get_value("audio", "crowd", crowd_volume)
-	quality = cfg.get_value("video", "quality", quality)
+	quality = clampi(cfg.get_value("video", "quality", quality), 0, 3)
 	difficulty = cfg.get_value("game", "difficulty", difficulty)
 	match_minutes = cfg.get_value("game", "minutes", match_minutes)
 	team_id = cfg.get_value("game", "team", team_id)

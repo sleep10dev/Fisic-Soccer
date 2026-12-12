@@ -21,6 +21,7 @@ O jogo funciona offline, sem depender de conexão com a internet, e também poss
 - Estádio 3D com campo, arquibancadas, traves e rede.
 - Câmera em terceira pessoa, atrás do jogador e próxima à altura dos ombros.
 - Sistema de clima com quatro condições, chuva 3D, refletores noturnos e transições suaves.
+- Qualidade gráfica em quatro níveis, com MSAA, sombras dinâmicas e filtragem anisotrópica.
 - Controles touchscreen com layout ajustável e opção para canhotos.
 - Menus, placar, cronômetro, pausa, resultado e áudio procedural.
 - Funcionamento 100% offline.
@@ -47,6 +48,16 @@ O clima é sorteado no início de cada partida e não repete a condição da par
 - As probabilidades de cada condição são ajustáveis em **Ajustes → Clima** e normalizadas no sorteio.
 - A iluminação do estádio acompanha a condição, com refletores na noite e luz de preenchimento suave.
 - As mudanças de clima durante a partida são opcionais e podem ser desativadas nos ajustes.
+
+## 🎨 Gráficos e apresentação
+
+- Materiais PBR nos personagens, com detalhe de tecido, brilho controlado e filtragem anisotrópica.
+- Gramado procedural com listras de corte, variação natural, linhas nítidas e relevo sutil.
+- Bola com painéis definidos, costuras e microtextura de superfície.
+- Sombras dinâmicas do sol e sombras de contato para jogadores e bola.
+- Animações de idle procedurais: respiração, ombros, cabeça e transferência de peso.
+- Vinheta e grão discretos para dar profundidade à imagem.
+- Níveis **Baixo**, **Médio**, **Alto** e **Ultra**, ajustando MSAA, sombras e efeitos.
 
 ## 🏟️ Clubes
 

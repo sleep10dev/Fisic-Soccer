@@ -328,12 +328,13 @@ func _build_settings() -> void:
 	qrow.add_theme_constant_override("separation", 10)
 	body.add_child(qrow)
 	var quality_chips: Array[Button] = []
-	for i in 3:
-		var chip := UIKit.make_chip(["BAIXO", "MÉDIO", "ALTO"][i], Settings.quality == i)
-		chip.custom_minimum_size = Vector2(110, 46)
+	for i in 4:
+		var chip := UIKit.make_chip(["BAIXO", "MÉDIO", "ALTO", "ULTRA"][i], Settings.quality == i)
+		chip.custom_minimum_size = Vector2(96, 46)
 		chip.pressed.connect(func() -> void:
 			Settings.quality = i
 			Settings.save_settings()
+			Settings.changed.emit()
 			for j in quality_chips.size():
 				_style_chip(quality_chips[j], j == i))
 		qrow.add_child(chip)

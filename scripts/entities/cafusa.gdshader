@@ -26,12 +26,18 @@ void fragment() {
 
 	float yellow = smoothstep(0.82, 0.985, sin(lon * 4.3 + lat * 5.1 - 0.7));
 
+	float grain = sin(lon * 41.0 + lat * 13.0) * sin(lat * 37.0 - lon * 7.0);
+	float dimple = 0.5 + 0.5 * grain;
+	float seam = smoothstep(0.93, 1.0, abs(sin(lon * 6.0 + lat * 2.0)));
+
 	vec3 col = mix(base_color, blue_panel, blue * 0.92);
 	col = mix(col, green_panel, green * 0.88);
 	col = mix(col, yellow_panel, yellow * 0.85);
+	col *= 0.965 + dimple * 0.05;
+	col *= 1.0 - seam * 0.035;
 
 	ALBEDO = col;
-	ROUGHNESS = 0.36;
-	METALLIC = 0.02;
-	SPECULAR = 0.35;
+	ROUGHNESS = 0.31 + dimple * 0.07;
+	METALLIC = 0.015;
+	SPECULAR = 0.42;
 }
