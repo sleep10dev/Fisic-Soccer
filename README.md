@@ -60,3 +60,60 @@ Os controles foram pensados para oferecer uma experiência simples e intuitiva.
 - **Analógico:** movimentar e girar o jogador.
 - **PASSE:** passar a bola para um companheiro.
 - **CHUTE:** carregar
+
+## ⚽ Estádio e bola
+
+- **Estádio:** modelo `football-stadium.glb` fornecido pelo projeto, alinhado à área de jogo de 100 x 64 m, com gramado, traves e limites com colisão. Crédito: “Football Stadium” por vinish.dev, CC BY 4.0.
+- **Bola:** modelo Adidas Cafusa convertido do `.blend` fornecido. A representação visual foi trocada, mas a física continua a mesma: `RigidBody3D`, colisão esférica de 0,16 m de raio, massa, gravidade, quique, atrito, rolagem e chutes.
+- Como as texturas externas do `.blend` não vieram no pacote, o visual da Cafusa usa um shader procedural sobre a geometria original.
+
+## 🎮 Controles
+
+Os controles foram pensados para oferecer uma experiência simples e intuitiva.
+
+- **Analógico:** movimentar e girar o jogador.
+- **PASSE:** passar a bola para um companheiro.
+- **CHUTE:** carregar e soltar para finalizar.
+- **CORRIDA:** sprint com consumo de energia.
+- **CARRINHO:** roubar a bola e desequilibrar o adversário.
+- **TROCAR:** alternar o jogador controlado.
+
+Teclado no desktop: WASD/setas, J passe, K chute, Shift corrida, X carrinho, Tab trocar e Esc pausa.
+
+## 🧱 Estrutura
+
+```
+main.tscn                 cena raiz
+scripts/main.gd           shell do app: menu, partida, pausa, resultado
+scripts/autoload/         settings, áudio procedural, clubes/formação/personagens
+scripts/core/match.gd     regras, estados, câmera, estatísticas, input
+scripts/entities/         ball.gd, player.gd, brain.gd, ragdoll.gd
+scripts/world/            stadium.gd, camera_rig.gd, pitch.gdshader
+scripts/ui/               ui_kit, menu, HUD, touch, pausa, resultado
+assets/characters/        8 personagens GLB derivados do mannequin
+assets/ball/              modelo Adidas Cafusa (GLB) e créditos
+assets/stadium/           estádio fornecido (GLB) e créditos
+tests/                    física, bola, câmera, ragdoll, IA e screenshots
+```
+
+## 🔨 Build
+
+Pré-requisitos: Godot 4.5 com templates de exportação, JDK 17 e Android SDK (platform 35, build-tools 34+).
+
+```bash
+godot --headless --path . --export-debug "Android" build/FisicSoccer.apk
+godot --headless --path . --export-release "Android" build/FisicSoccer-release.apk
+godot --headless --path . --export-release "Windows Desktop" build/FisicSoccer.exe
+```
+
+## 📱 Plataforma
+
+Android 7.0 ou superior, landscape, 1 GB de RAM ou mais. Também há build desktop para testes.
+
+## 🎯 Objetivo
+
+Construir uma experiência de futebol independente, com personalidade própria, física diferenciada e foco na diversão.
+
+---
+
+**Fisic Soccer** — Um novo jeito de jogar futebol.
