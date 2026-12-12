@@ -39,6 +39,8 @@ var user_sprint := false
 var charging := false
 var charge := 0.0
 var _stick := Vector2.ZERO
+var _stick_basis := Basis.IDENTITY
+var _stick_held := false
 var _switch_cd := 0.0
 var _auto_switch_cd := 0.0
 var _goal_lock := 0.0
@@ -234,8 +236,15 @@ func _world_move() -> Vector3:
 	if camera == null or camera.cam == null:
 		return Vector3.ZERO
 	if _stick.length() < 0.06:
+		_stick_held = false
 		return Vector3.ZERO
-	var b: Basis = camera.cam.global_transform.basis
+	# Lock the reference frame when the stick is touched. The camera swings
+	# behind the player while running, so reading its basis every frame would
+	# feed back into the input and make the character spin in circles.
+	if not _stick_held:
+		_stick_held = true
+		_stick_basis = camera.cam.global_transform.basis
+	var b: Basis = _stick_basis
 	var right := Vector3(b.x.x, 0.0, b.x.z).normalized()
 	var fwd := Vector3(-b.z.x, 0.0, -b.z.z).normalized()
 	var move := right * _stick.x + fwd * _stick.y

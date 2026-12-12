@@ -1,6 +1,7 @@
 class_name CameraRig
 extends Node3D
-## Broadcast-style follow camera tuned for one-thumb mobile play.
+## Low third-person action camera: sits behind the player's shoulders,
+## follows their facing smoothly and keeps the character centred.
 
 var cam: Camera3D
 var focus_player: Node3D
@@ -8,16 +9,16 @@ var ball: Node3D
 var attack_sign := 1.0
 var _smooth_pos := Vector3.ZERO
 var _smooth_look := Vector3.ZERO
+var _view_yaw := 0.0
 var _shake := 0.0
 var _initialised := false
-var _last_focus := Vector3.ZERO
 
 
 func setup(sign_value: float) -> void:
 	attack_sign = sign_value
 	cam = Camera3D.new()
 	cam.fov = 60.0
-	cam.near = 0.25
+	cam.near = 0.12
 	cam.far = 260.0
 	cam.current = true
 	add_child(cam)
@@ -41,35 +42,48 @@ func tick(delta: float, player: Node3D, ball_node: Node3D, sign_value: float) ->
 		return
 
 	var player_pos: Vector3 = focus_player.global_position
-	var ball_pos: Vector3 = player_pos if ball == null else ball.global_position
-	var focus: Vector3 = player_pos.lerp(ball_pos, 0.3)
-	focus.y = 0.0
+	var speed := 0.0
+	var target_yaw := 0.0 if attack_sign > 0.0 else PI
+	if focus_player is PlayerBody:
+		var body: PlayerBody = focus_player
+		speed = Vector2(body.velocity.x, body.velocity.z).length()
+		if body.visual != null:
+			target_yaw = body.visual.rotation.y
 
-	var spread: float = Vector3(player_pos.x - ball_pos.x, 0, player_pos.z - ball_pos.z).length()
-	var dist: float = (15.5 + clampf(spread * 0.2, 0.0, 6.0)) * Settings.cam_distance
-	var height: float = (8.6 + clampf(spread * 0.08, 0.0, 2.2)) * Settings.cam_height
-	var desired := Vector3(focus.x * 0.86, height, focus.z - attack_sign * dist)
-	desired.z = clampf(desired.z, -PITCH_LIMIT_Z(), PITCH_LIMIT_Z())
+	if not _initialised:
+		_view_yaw = target_yaw
+	else:
+		# The camera trails the facing direction instead of yawing instantly.
+		var follow_rate := 3.4 if speed > 0.8 else 1.1
+		_view_yaw = lerp_angle(_view_yaw, target_yaw, 1.0 - exp(-delta * follow_rate))
 
-	var lead: Vector3 = Vector3.ZERO
-	if ball != null:
-		lead = Vector3(ball.linear_velocity.x, 0, ball.linear_velocity.z) * 0.10
-	var look_target: Vector3 = focus + lead * 0.5 + Vector3(0, 0.6, attack_sign * 1.2)
+	var forward := Vector3(sin(_view_yaw), 0.0, cos(_view_yaw))
+	var dist: float = 5.3 * Settings.cam_distance
+	var height: float = 1.72 * Settings.cam_height
+	var desired: Vector3 = player_pos - forward * dist + Vector3.UP * height
+	var look_target: Vector3 = player_pos + forward * 1.7 + Vector3.UP * 1.18
+
+	# Keep the camera out of boards, net and stands without snapping the view.
+	var pivot: Vector3 = player_pos + Vector3.UP * 1.35
+	var space := get_world_3d().direct_space_state
+	if space != null:
+		var query := PhysicsRayQueryParameters3D.create(pivot, desired, 1)
+		if focus_player is CollisionObject3D:
+			query.exclude = [focus_player.get_rid()]
+		var hit: Dictionary = space.intersect_ray(query)
+		if not hit.is_empty():
+			desired = hit.position + hit.normal * 0.32
+	desired.y = maxf(desired.y, 0.55)
 
 	if not _initialised:
 		_smooth_pos = desired
 		_smooth_look = look_target
-		_last_focus = focus
 		_initialised = true
 	else:
-		var k: float = 1.0 - exp(-delta * 4.2)
-		var look_k: float = 1.0 - exp(-delta * 6.5)
-		var focus_delta: float = (focus - _last_focus).length()
-		_smooth_pos = _smooth_pos.lerp(desired, k)
+		var pos_k: float = 1.0 - exp(-delta * 7.5)
+		var look_k: float = 1.0 - exp(-delta * 10.0)
+		_smooth_pos = _smooth_pos.lerp(desired, pos_k)
 		_smooth_look = _smooth_look.lerp(look_target, look_k)
-		_last_focus = focus
-		if focus_delta > 40.0:
-			_smooth_pos = desired
 
 	var shake_offset := Vector3.ZERO
 	if _shake > 0.001:
@@ -79,9 +93,5 @@ func tick(delta: float, player: Node3D, ball_node: Node3D, sign_value: float) ->
 	cam.global_position = _smooth_pos + shake_offset
 	cam.look_at(_smooth_look + shake_offset * 0.6, Vector3.UP)
 
-	var target_fov: float = clampf(58.0 + spread * 0.28, 58.0, 70.0)
+	var target_fov: float = clampf(58.0 + speed * 0.35, 58.0, 64.0)
 	cam.fov = lerpf(cam.fov, target_fov, clampf(delta * 3.0, 0.0, 1.0))
-
-
-func PITCH_LIMIT_Z() -> float:
-	return 47.0

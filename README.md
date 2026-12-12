@@ -74,8 +74,10 @@ corrida, X carrinho, Tab trocar, Esc pausa.
 - **Regras**: dois tempos configuráveis (2/3/5 min), kickoff, gol, lateral,
   escanteio, tiro de meta, intervalo com troca de lado, placar, posse, finalizações
   e passes no resumo final.
-- **Câmera**: acompanha o jogador e a bola, amortecida, com zoom dinâmico,
-  distância/altura ajustáveis e tremor em gols e carrinhos.
+- **Câmera**: terceira pessoa baixa, atrás dos ombros/cabeça do jogador,
+  acompanhando suavemente a direção em que ele olha. Visão horizontal, personagem
+  centralizado, amortecimento de posição/rotação, colisão com placas, rede e
+  arquibancadas, distância/altura ajustáveis e tremor em gols e carrinhos.
 - **Interface**: HUD (placar, relógio, energia, posse, avisos), menus completos,
   pausa, resultado, tutorial e ajustes persistentes (`user://settings.cfg`).
 - **Controles touch**: multitouch real (analógico + botões simultâneos), feedback
