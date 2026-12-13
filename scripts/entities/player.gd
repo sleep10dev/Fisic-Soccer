@@ -60,6 +60,7 @@ var kit_data: Dictionary = {}
 var character: Dictionary = {}
 var char_root: Node3D
 var char_anim: AnimationPlayer
+var char_face: FaceController
 var char_skel: Skeleton3D
 var char_current := ""
 var char_materials: Array[StandardMaterial3D] = []
@@ -231,6 +232,7 @@ func _attach_character(kit: Dictionary) -> void:
 	char_anim = char_root.find_child("AnimationPlayer", true, false)
 	_tint_character(char_root, kit)
 	_add_shirt_numbers(char_root, kit)
+	char_face = CharacterLook.attach(char_root, kit, str(character.get("id", "01_esmeralda")))
 	if char_skel != null:
 		idle_motion = IdleMotion.new()
 		idle_motion.phase = float(number) * 0.43
@@ -399,6 +401,36 @@ func _update_character_anim(delta: float, speed: float) -> void:
 		char_anim.play(want, 0.16)
 		char_anim.seek(_clip_offset(want), true)
 	char_anim.speed_scale = lerpf(char_anim.speed_scale, rate, delta * 6.0)
+	_update_face(speed)
+
+
+func _update_face(speed: float) -> void:
+	if char_face == null:
+		return
+	var want := "neutral"
+	match state:
+		St.DIVE, St.FALL, St.STUMBLE, St.BEATEN:
+			want = "impact"
+		St.CELEBRATE:
+			want = "smile"
+		St.KICK, St.GETUP, St.SLIDE:
+			want = "effort"
+		_:
+			if speed > 5.7:
+				want = "effort"
+			elif _ball_incoming():
+				want = "surprise"
+	char_face.set_expression(want)
+
+
+func _ball_incoming() -> bool:
+	var b = match_ref.ball if match_ref != null else null
+	if b == null:
+		return false
+	if not is_keeper:
+		return false
+	var d: Vector3 = b.global_position - global_position
+	return d.length() < 9.0 and b.linear_velocity.length() > 7.0
 
 
 func _facing_dot() -> float:

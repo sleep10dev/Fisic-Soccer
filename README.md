@@ -100,6 +100,14 @@ Cada infração prepara a cobrança: bola parada, cobrador posicionado, barreira
 | Laranja | Goleira |
 | Neon | Goleira ágil |
 
+## 🙂 Cabelo e expressões
+
+O corpo e a cabeça do manequim original continuam intactos: cabelo e rosto são camadas extras presas ao osso `head` por um `BoneAttachment3D`, então acompanham animações e quedas sem deformar o modelo.
+
+- **Cabelo** (`scripts/entities/character_look.gd`): seis estilos gerados em código (`buzz`, `short`, `bun`, `ponytail`, `mohawk`, `long`) e uma paleta de cores. Estilo e cor vêm do personagem e podem ser trocados por kit (`hair`, `hair_style`), o que já deixa o caminho aberto para customização.
+- **Rosto** (`scripts/entities/face_controller.gd`): olhos com esclera e íris, sobrancelhas móveis, nariz e boca em malhas separadas. Cinco expressões — neutro, sorriso, esforço, surpresa e impacto — interpoladas suavemente, com piscada automática.
+- **Gatilhos em jogo**: esforço ao correr/chutar, impacto em carrinho, queda e defesa, sorriso na comemoração e surpresa da goleira com bola rápida chegando.
+
 ## 🎮 Controles
 
 - **Analógico:** movimentar e girar o jogador.
