@@ -1,189 +1,164 @@
-# ⚽ FISIC SOCCER
+# ⚽ Fisic Soccer
 
-<p align="center">
-  <strong>O futebol é imprevisível. A física também.</strong>
-</p>
+**Futebol 3D com física dinâmica, partidas 5v5 e uma experiência arcade para Android.**
 
-<p align="center">
-  Um jogo de futebol 3D onde cada contato, dividida e finalização pode mudar o rumo da partida.
-</p>
+O **Fisic Soccer** é um jogo independente de futebol desenvolvido em **Godot 4.5 e GDScript**. A proposta é oferecer partidas rápidas e divertidas, com movimentação dinâmica, física realista e uma experiência adaptada para dispositivos móveis.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/ENGINE-Godot%204.5-478CBF?style=for-the-badge&logo=godot-engine&logoColor=white" />
-  <img src="https://img.shields.io/badge/PLATFORM-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
-  <img src="https://img.shields.io/badge/MODE-OFFLINE-8A2BE2?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/3D-PHYSICS-FF8C00?style=for-the-badge" />
-</p>
+## 💡 Sobre o projeto
 
----
+O objetivo é criar um jogo de futebol com identidade própria, reunindo clubes, personagens, uniformes e sistemas desenvolvidos especialmente para o projeto.
 
-## 🎮 Sobre o projeto
+O jogo funciona offline, sem depender de conexão com a internet, e também possui build desktop para testes.
 
-**Fisic Soccer** é um jogo independente de futebol 3D desenvolvido em **Godot 4.5**, com foco em física dinâmica, movimentação natural e partidas rápidas de 5 contra 5.
+## ✅ Principais recursos
 
-Aqui, o futebol não segue apenas animações predefinidas: a bola possui física própria, os jogadores podem perder o equilíbrio, os contatos geram reações físicas e cada partida oferece situações diferentes.
+- Partidas de futebol 5 contra 5, com dois tempos e regras completas.
+- Inteligência artificial para jogadores de linha e goleiros.
+- Bola física livre, com passes, chutes, curva, quique e rolagem.
+- Movimentação com aceleração, sprint, energia, carrinhos e desequilíbrio.
+- Ragdoll físico com juntas anatômicas, usando o próprio modelo 3D do personagem e recuperação suave.
+- Oito personagens com características e atributos próprios.
+- Estádio 3D com campo, arquibancadas, traves e rede.
+- Câmera em terceira pessoa, atrás do jogador e próxima à altura dos ombros.
+- Sistema de clima com quatro condições, chuva 3D, refletores noturnos e transições suaves.
+- Qualidade gráfica em quatro níveis, com MSAA, sombras dinâmicas e filtragem anisotrópica.
+- Controles touchscreen com layout ajustável e opção para canhotos.
+- Menus, placar, cronômetro, pausa, resultado e áudio procedural.
+- Funcionamento 100% offline.
 
-Tudo isso acompanhado de uma arbitragem adaptável, que altera as regras de acordo com a dificuldade escolhida.
+## ⚽ Estádio e bola
 
-**100% offline. Sem servidores. Sem dependência de conexão. Apenas futebol e física.**
+- **Estádio:** modelo `football-stadium.glb` fornecido pelo projeto, alinhado à área de jogo de 100 × 64 m, com colisão no gramado, traves, rede e limites.
+- **Bola:** modelo Adidas Cafusa convertido do arquivo `.blend` fornecido. A física original foi preservada: `RigidBody3D`, colisão esférica de 0,16 m, massa, gravidade, quique, atrito, rolagem e chutes.
+- Como as texturas externas do `.blend` não vieram no pacote, o visual da Cafusa utiliza um shader procedural sobre a geometria original.
 
-## ⚡ Principais funcionalidades
+## 🌦️ Clima e iluminação
 
-| Sistema | Recursos |
-|---|---|
-| ⚽ Partidas | Futebol 5v5, dois tempos, IA e goleiros |
-| 🏐 Bola física | Passe, chute carregado, curva, quique e rolagem |
-| 🏃 Movimentação | Aceleração, sprint, energia, carrinho e desequilíbrio |
-| 🦴 Ragdoll | Física anatômica com juntas e modelo original dos personagens |
-| 👥 Elenco | 8 personagens com atributos individuais |
-| 🏆 Clubes | 6 clubes originais |
-| 🌦️ Clima | 4 condições climáticas, chuva e iluminação noturna |
-| 🎥 Câmera | Enquadra jogador e bola, com abertura dinâmica do campo |
-| 📱 Controles | Touch multi-touch ajustável, botões maiores e suporte para canhotos |
-| 🧠 IA | Pressão organizada, cobertura e corridas de apoio |
-| 🔊 Áudio | Sistema sonoro 100% procedural, sem arquivos externos |
+O clima é sorteado no início de cada partida e não repete a condição da partida anterior:
 
-## 🧑‍⚖️ Arbitragem inteligente
+| Condição | Céu e luz | Chuva | Refletores |
+|---|---|---|---|
+| Tempo firme | Céu limpo, sol forte | Não | Desligados |
+| Nublado | Céu encoberto, luz difusa | Não | Desligados |
+| Chuva | Céu carregado, névoa densa | Sim, partículas 3D | Ligados em intensidade baixa |
+| Noite | Céu estrelado, lua | Não | Ligados |
 
-No Fisic Soccer, a dificuldade não altera apenas a força dos adversários. Ela também determina como o futebol será apitado.
-
-O sistema de regras é centralizado em `scripts/core/rules.gd`, permitindo ativar ou desativar infrações sem interferir no funcionamento da partida.
-
-### ⚖️ Regras por dificuldade
-
-| Infração | Fácil | Normal | Difícil |
-|:---|:---:|:---:|:---:|
-| Faltas | ❌ | ✅ | ✅ |
-| Escanteios | ❌ | ✅ | ✅ |
-| Pênaltis | ❌ | ❌ | ✅ |
-| Laterais | ❌ | ❌ | ✅ |
-
-### 🟢 Fácil — Vale tudo
-
-Sem arbitragem e sem interrupções por infrações.
-
-- Carrinhos e empurrões são permitidos.
-- Quedas e contatos não interrompem a partida.
-- A bola rebate nas linhas laterais e segue em jogo.
-- A física continua funcionando normalmente.
-
-**Aqui, quem manda é a bola.**
-
-### 🟡 Normal — Futebol controlado
-
-Uma experiência intermediária, com algumas regras fundamentais.
-
-- Detecção de faltas.
-- Cobranças de escanteio.
-- Laterais com rebatida da bola.
-- Faltas dentro da área convertidas em cobranças na entrada da área.
-
-### 🔴 Difícil — Regras completas
-
-A experiência mais rigorosa de arbitragem.
-
-- Detecção de faltas mais rigorosa.
-- Escanteios e laterais.
-- Pênaltis.
-- Organização dos jogadores para cada cobrança.
-
-### 🎯 Sistema de cobranças
-
-Quando uma infração é detectada, o jogo organiza automaticamente a situação:
-
-- Bola posicionada no local da cobrança.
-- Cobrador selecionado e posicionado.
-- Barreira de três jogadores quando aplicável.
-- Goleiro organizado na linha do gol.
-- Demais jogadores reposicionados.
-- HUD indicando corretamente qual equipe realizará a cobrança.
-
-Tudo integrado ao fluxo da partida, sem precisar reconstruir o jogo a cada infração.
+- O céu, o sol, a lua e a atmosfera usam o addon **Sky3D**.
+- A chuva usa `GPUParticles3D` nativo do Godot, acompanha a câmera e só existe na condição de chuva.
+- As probabilidades de cada condição são ajustáveis em **Ajustes → Clima** e normalizadas no sorteio.
+- A iluminação do estádio acompanha a condição, com refletores na noite e luz de preenchimento suave.
+- As mudanças de clima durante a partida são opcionais e podem ser desativadas nos ajustes.
 
 ## 🎨 Gráficos e apresentação
 
-O Fisic Soccer utiliza sistemas procedurais para construir boa parte de sua apresentação visual.
+- Materiais PBR nos personagens, com detalhe de tecido, brilho controlado e filtragem anisotrópica.
+- Gramado procedural com listras de corte, variação natural, linhas nítidas e relevo sutil.
+- Bola com painéis definidos, costuras e microtextura de superfície.
+- Sombras dinâmicas do sol e sombras de contato para jogadores e bola.
+- Animações de idle procedurais: respiração, ombros, cabeça e transferência de peso.
+- Vinheta e grão discretos para dar profundidade à imagem.
+- Níveis **Baixo**, **Médio**, **Alto** e **Ultra**, ajustando MSAA, sombras e efeitos.
 
-### 🌱 Gramado procedural
-- Listras de corte.
-- Variação de tonalidade.
-- Desgaste visual.
-- Marcação do campo com linhas nítidas.
+## 🧑‍⚖️ Arbitragem por dificuldade
 
-### 🧵 Materiais e iluminação
-- Materiais PBR em jogadores, bola, traves e arquibancadas.
-- Normal maps para detalhes dos tecidos.
-- Rede dos gols construída proceduralmente.
-- Sombras dinâmicas do sol com ajustes por qualidade gráfica.
-- Refletores para partidas noturnas.
+O árbitro é configurado por um livro de regras central (`scripts/core/rules.gd`), então nenhuma regra desativada consegue interromper a partida.
 
-### 🧍 Animações procedurais
-Os personagens possuem movimentos de repouso que simulam comportamentos naturais:
+| Regra | Fácil | Normal | Difícil |
+|---|:---:|:---:|:---:|
+| Faltas | — | ✔️ | ✔️ |
+| Escanteios | — | ✔️ | ✔️ |
+| Pênaltis | — | — | ✔️ |
+| Laterais | — | — | ✔️ |
 
-- Respiração.
-- Movimento dos ombros.
-- Inclinação do tronco.
-- Movimento da cabeça.
-- Transferência de peso.
+- **Fácil:** jogo sem juiz. Carrinhos, empurrões e quedas não param a partida; a bola rebate nas linhas e o jogo segue (a física continua intacta).
+- **Normal:** faltas e escanteios. Falta dentro da área vira cobrança na entrada da área, e a bola rebate na lateral.
+- **Difícil:** faltas, pênaltis, escanteios e laterais, com detecção de contato mais rigorosa.
 
-### ⚙️ Configurações gráficas
+Cada infração prepara a cobrança: bola parada, cobrador posicionado, barreira de três, goleiro na linha e demais jogadores reorganizados. Os avisos da HUD mostram sempre a equipe que vai cobrar.
 
-Quatro níveis de qualidade permitem adaptar o desempenho ao dispositivo:
+## 🏟️ Clubes
 
-| Preset | Objetivo |
-|---|---|
-| Baixo | Priorizar desempenho |
-| Médio | Equilíbrio entre desempenho e qualidade |
-| Alto | Maior qualidade visual |
-| Ultra | Aproveitar ao máximo os recursos gráficos |
-
-Os presets controlam MSAA, debanding, sombras, partículas de chuva e pós-processamento.
-
-## 📱 Controles
-
-Controles pensados para dispositivos Android, com suporte adicional para teclado no desktop.
-
-| Ação | Android / Touch | Desktop |
+| Clube | Sigla | Cor |
 |---|---|---|
-| Movimentar | Analógico virtual | WASD / Setas |
-| Passe | PASSE | J |
-| Chute | CHUTE (segurar) | K |
-| Correr | CORRIDA | Shift |
-| Carrinho | CARRINHO | X |
-| Trocar jogador | TROCAR | Tab |
-| Pausar | Interface de pausa | Esc |
+| Chape | CHA | Verde |
+| Pouso Alegre | POU | Vermelho |
+| Novo Horizonte | NHO | Amarelo |
+| Náutico Azul | NAU | Azul |
+| Mogiana FC | MOG | Roxo |
+| Brazuca FC | BRA | Verde e amarelo |
 
-**Personalização:** layout touch ajustável e opção de configuração para jogadores canhotos.
+## 🧍 Personagens
 
-## 🔊 Sistema de áudio
+| Personagem | Característica |
+|---|---|
+| Esmeralda | Equilibrada |
+| Coral | Especialista em finalizações |
+| Azul | Velocidade e aceleração |
+| Areia | Resistência e força |
+| Violeta | Agilidade |
+| Serra | Resistência física |
+| Laranja | Goleira |
+| Neon | Goleira ágil |
 
-O áudio é inteiramente procedural.
+## 🎮 Controles
 
-Isso significa que o jogo não depende de arquivos externos de áudio para produzir seus sons, mantendo o sistema integrado ao próprio projeto.
+- **Analógico:** movimentar e girar o jogador.
+- **PASSE:** passar a bola para um companheiro.
+- **CHUTE:** carregar e soltar para finalizar.
+- **CORRIDA:** sprint com consumo de energia.
+- **CARRINHO:** roubar a bola e desequilibrar o adversário.
+- **TROCAR:** alternar o jogador controlado.
 
-## 🛠️ Tecnologias
+No desktop: WASD/setas para mover, J para passe, K para chute, Shift para corrida, X para carrinho, Tab para trocar e Esc para pausar.
 
-- **Engine:** Godot 4.5
-- **Linguagem:** GDScript
-- **Renderização:** 3D
-- **Física:** Sistemas físicos da Godot e lógica personalizada
-- **Plataforma principal:** Android
-- **Conectividade:** Totalmente offline
+## 🏃 Animações
 
-## 🚀 Filosofia do projeto
+O jogo usa clips retargetados de dois pacotes mocap (KinemIQ e MotionSmith), aplicados ao esqueleto dos jogadores existentes sem trocar nenhum modelo.
 
-O objetivo do Fisic Soccer é criar uma experiência de futebol onde as situações não pareçam sempre iguais.
+| Clip | Uso |
+|---|---|
+| `idle_loose` | respiração parado |
+| `walk2` / `run2` / `sprint` | locomoção em três ritmos |
+| `backpedal` / `dribble` | recuada e condução de bola |
+| `kick` / `header` | chute e cabeceio |
+| `keeper_ready` / `dive` | posição base e defesa da goleira |
+| `jump_off` / `jump_air` / `jump_land` | pulo |
+| `stumble` / `getup` / `fall_back` | cambaleio, levantar e queda |
 
-Uma dividida pode desequilibrar um jogador. Um chute pode ganhar uma trajetória inesperada. Uma disputa pela bola pode terminar em uma situação completamente diferente da anterior.
+Os clipes ficam em `assets/animations/*.res` e entram no `AnimationPlayer` do personagem como biblioteca `pack`. A camada aditiva de respiração (`IdleMotion`) continua atuando por cima.
 
-A proposta é simples:
+Para regerar os clipes, copie os GLBs originais para `anim_pack_src/` e rode:
 
-**Menos movimentos engessados. Mais física. Mais imprevisibilidade. Mais futebol.**
+```bash
+godot --headless --path . --script tools/bake_animations.gd
+```
+
+O baker transfere as rotações em espaço global (funciona tanto com rigs de esqueleto quanto com os GLBs de animação pura), separa o balanço vertical do quadril e descarta o deslocamento horizontal, que continua sendo controlado pela física do jogo.
+
+## 📱 Plataforma
+
+**Android 7.0 ou superior**, em modo paisagem, com 1 GB de RAM ou mais. Build desktop disponível para desenvolvimento e testes.
+
+## 🔨 Build
+
+Pré-requisitos: Godot 4.5 com templates de exportação, JDK 17 e Android SDK.
+
+```bash
+godot --headless --path . --export-debug "Android" build/FisicSoccer.apk
+godot --headless --path . --export-release "Android" build/FisicSoccer-release.apk
+godot --headless --path . --export-release "Windows Desktop" build/FisicSoccer.exe
+```
+
+## 🎯 Objetivo
+
+Construir uma experiência de futebol independente, com personalidade própria, física diferenciada e foco na diversão.
+
+## 📝 Créditos
+
+- Estádio: “Football Stadium” por vinish.dev, licença CC BY 4.0.
+- Bola: modelo Adidas Cafusa fornecido pelo responsável do projeto.
+- Céu e atmosfera: addon Sky3D por Cory Petkovsek, J. Cuéllar e contribuidores, licença MIT.
 
 ---
 
-<p align="center">
-  <strong>⚽ FISIC SOCCER</strong>
-  <br />
-  <sub>O futebol acontece. A física decide.</sub>
-</p>
+**Fisic Soccer** — Um novo jeito de jogar futebol.

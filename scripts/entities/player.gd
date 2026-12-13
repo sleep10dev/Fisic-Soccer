@@ -236,8 +236,9 @@ func _attach_character(kit: Dictionary) -> void:
 		idle_motion.phase = float(number) * 0.43
 		char_skel.add_child(idle_motion)
 	if char_anim != null:
-		char_anim.play("idle")
-		char_current = "idle"
+		AnimPack.attach(char_anim)
+		char_current = _idle_clip()
+		char_anim.play(char_current)
 
 
 func _tint_character(root: Node3D, kit: Dictionary) -> void:
@@ -333,45 +334,87 @@ func _apply_camera_fade() -> void:
 		lbl.modulate.a = alpha
 
 
+func _idle_clip() -> String:
+	if is_keeper:
+		return AnimPack.clip(char_anim, "keeper_ready", "idle")
+	return AnimPack.clip(char_anim, "idle_loose", "idle")
+
+
+func _clip_offset(clip: String) -> float:
+	if clip == AnimPack.LIB + "/kick":
+		return 0.55
+	if clip == AnimPack.LIB + "/header":
+		return 0.5
+	if clip == AnimPack.LIB + "/dive":
+		return 0.35
+	return 0.0
+
+
 func _update_character_anim(delta: float, speed: float) -> void:
 	if char_anim == null:
 		return
-	var want := "idle"
+	var want := _idle_clip()
 	var rate := 1.0
 	match state:
 		St.DIVE:
-			want = "jump"
-			rate = 1.25
+			want = AnimPack.clip(char_anim, "dive", "jump")
+			rate = 1.45
 		St.GETUP:
-			want = "stand_up"
-			rate = 1.05
+			want = AnimPack.clip(char_anim, "getup", "stand_up")
+			rate = 1.35
 		St.FALL:
-			want = "sit_down"
-			rate = 1.4
+			want = AnimPack.clip(char_anim, "fall_back", "sit_down")
+			rate = 1.05
+		St.BEATEN:
+			want = AnimPack.clip(char_anim, "fall_back", "sit_down")
+			rate = 0.9
 		St.CELEBRATE:
-			want = "jump"
-			rate = 1.0
+			want = AnimPack.clip(char_anim, "jump_air", "jump")
+			rate = 1.15
 		St.KICK:
-			want = "run"
-			rate = 1.5
+			want = AnimPack.clip(char_anim, "kick", "run")
+			rate = 3.6
 		St.SLIDE:
-			want = "run"
-			rate = 1.7
+			want = AnimPack.clip(char_anim, "sprint", "run")
+			rate = 1.5
 		St.STUMBLE:
-			want = "walk"
-			rate = 1.55
+			want = AnimPack.clip(char_anim, "stumble", "walk")
+			rate = 1.35
 		_:
+			var back := _facing_dot() < -0.35
 			if speed > 6.2:
-				want = "run"
-				rate = clampf(speed / 7.4, 0.85, 1.35)
-			elif speed > 0.5:
-				want = "walk"
-				rate = clampf(speed / 3.4, 0.65, 1.45)
+				want = AnimPack.clip(char_anim, "sprint", "run")
+				rate = clampf(speed / 7.6, 0.9, 2.0)
+			elif speed > 3.2:
+				want = AnimPack.clip(char_anim, "backpedal" if back and is_keeper else "run2", "run")
+				rate = clampf(speed / 5.0, 0.8, 1.6)
+			elif speed > 0.45:
+				want = AnimPack.clip(char_anim, "backpedal" if back and is_keeper else "walk2", "walk")
+				rate = clampf(speed / 2.3, 0.65, 1.45)
+			elif not is_keeper and _has_ball() and speed > 0.05:
+				want = AnimPack.clip(char_anim, "dribble", "idle")
+				rate = 1.0
 	if want != char_current:
 		char_current = want
-		char_anim.play(want, 0.18)
-		char_anim.seek(0.0, true)
+		char_anim.play(want, 0.16)
+		char_anim.seek(_clip_offset(want), true)
 	char_anim.speed_scale = lerpf(char_anim.speed_scale, rate, delta * 6.0)
+
+
+func _facing_dot() -> float:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if flat.length() < 0.1:
+		return 1.0
+	return facing().dot(flat.normalized())
+
+
+func _has_ball() -> bool:
+	var b = match_ref.ball if match_ref != null else null
+	if b == null:
+		return false
+	var d: Vector3 = b.global_position - global_position
+	d.y = 0.0
+	return d.length() < 0.95
 
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
