@@ -6,6 +6,8 @@ signal ball_kicked
 
 enum St { NORMAL, KICK, SLIDE, STUMBLE, FALL, GETUP, CELEBRATE, DIVE, BEATEN }
 
+const HUMAN_MESH := preload("res://scripts/entities/human_mesh.gd")
+
 const WALK_SPEED := 5.3
 const SPRINT_SPEED := 8.6
 const ACCEL := 24.0
@@ -230,6 +232,7 @@ func _attach_character(kit: Dictionary) -> void:
 	char_skel = char_root.find_child("Skeleton3D", true, false)
 	char_anim = char_root.find_child("AnimationPlayer", true, false)
 	_tint_character(char_root, kit)
+	_build_generated_body(kit)
 	_add_shirt_numbers(char_root, kit)
 	if char_skel != null:
 		idle_motion = IdleMotion.new()
@@ -238,6 +241,35 @@ func _attach_character(kit: Dictionary) -> void:
 	if char_anim != null:
 		char_anim.play("idle")
 		char_current = "idle"
+
+
+func _build_generated_body(kit: Dictionary) -> void:
+	if char_skel == null or char_mesh == null:
+		return
+	var variant := _variant_index()
+	var mesh: ArrayMesh = Characters.cached_body(variant, kit)
+	if mesh == null:
+		mesh = HUMAN_MESH.new().build(char_skel, char_mesh.skin, kit, variant)
+		if mesh != null:
+			Characters.store_body(variant, kit, mesh)
+	if mesh == null:
+		return
+	var body := MeshInstance3D.new()
+	body.name = "BodyMesh"
+	body.mesh = mesh
+	body.skin = char_mesh.skin
+	char_mesh.get_parent().add_child(body)
+	body.transform = char_mesh.transform
+	body.skeleton = body.get_path_to(char_skel)
+	char_mesh.visible = false
+
+
+## Variant of the character pack this player uses, taken from its model path.
+func _variant_index() -> int:
+	for part in str(character.get("scene", "")).split("/"):
+		if part.length() >= 2 and part.substr(0, 2).is_valid_int():
+			return clampi(int(part.substr(0, 2)) - 1, 0, Characters.variant_count() - 1)
+	return absi(club + number) % Characters.variant_count()
 
 
 func _tint_character(root: Node3D, kit: Dictionary) -> void:
@@ -270,30 +302,61 @@ func _tint_character(root: Node3D, kit: Dictionary) -> void:
 
 
 func _add_shirt_numbers(root: Node3D, kit: Dictionary) -> void:
+	var ink := _number_ink(kit)
 	var front := Label3D.new()
 	front.text = str(kit.number)
-	front.font_size = 128
-	front.pixel_size = 0.0019
-	front.modulate = kit.trim
-	front.outline_size = 0
-	front.position = Vector3(0, 1.24, 0.175)
+	front.font_size = 112
+	front.pixel_size = 0.0017
+	front.modulate = ink
+	front.outline_size = 12
+	front.outline_modulate = Color(0.03, 0.03, 0.04, 0.6) if ink.get_luminance() > 0.5 else Color(0.97, 0.97, 0.95, 0.55)
+	front.shaded = true
+	front.position = Vector3(0, 1.30, 0.140)
 	front.double_sided = false
 	root.add_child(front)
 	char_labels.append(front)
 	char_label_front = front
 	var back := Label3D.new()
 	back.text = str(kit.number)
-	back.font_size = 138
-	back.pixel_size = 0.0021
-	back.modulate = kit.trim
-	back.outline_size = 0
-	back.position = Vector3(0, 1.24, -0.175)
+	back.font_size = 128
+	back.pixel_size = 0.0026
+	back.modulate = ink
+	back.outline_size = 14
+	back.outline_modulate = front.outline_modulate
+	back.shaded = true
+	back.position = Vector3(0, 1.30, -0.136)
 	back.rotation_degrees = Vector3(0, 180, 0)
 	back.double_sided = false
 	root.add_child(back)
 	char_labels.append(back)
 	char_label_back = back
+	# Shorts number rides the thigh bone, so it follows the leg on its own.
+	if char_skel != null:
+		var holder := BoneAttachment3D.new()
+		holder.bone_name = "thigh_r"
+		char_skel.add_child(holder)
+		var small := Label3D.new()
+		small.text = str(kit.number)
+		small.font_size = 64
+		small.pixel_size = 0.0011
+		small.modulate = ink
+		small.outline_size = 6
+		small.outline_modulate = front.outline_modulate
+		small.shaded = true
+		small.double_sided = false
+		small.position = Vector3(-0.010, -0.062, 0.098)
+		holder.add_child(small)
 
+
+## Black or white ink, whichever reads better against both shirt tones.
+func _number_ink(kit: Dictionary) -> Color:
+	var primary: Color = kit.get("primary", Color.WHITE)
+	var secondary: Color = kit.get("secondary", Color.BLACK)
+	var dark := Color(0.05, 0.06, 0.07)
+	var light := Color(0.98, 0.98, 0.95)
+	var dark_gap: float = minf(absf(dark.get_luminance() - primary.get_luminance()), absf(dark.get_luminance() - secondary.get_luminance()))
+	var light_gap: float = minf(absf(light.get_luminance() - primary.get_luminance()), absf(light.get_luminance() - secondary.get_luminance()))
+	return dark if dark_gap >= light_gap else light
 
 func _update_shirt_numbers() -> void:
 	if char_skel == null or char_label_front == null:
@@ -305,8 +368,8 @@ func _update_shirt_numbers() -> void:
 	var center := char_skel.global_transform * pose.origin
 	var yaw := visual.rotation.y
 	var forward := Vector3(sin(yaw), 0.0, cos(yaw))
-	char_label_front.global_position = center + forward * 0.17 + Vector3.UP * 0.02
-	char_label_back.global_position = center - forward * 0.17 + Vector3.UP * 0.02
+	char_label_front.global_position = center + forward * 0.140 + Vector3.UP * 0.06
+	char_label_back.global_position = center - forward * 0.136 + Vector3.UP * 0.06
 	char_label_front.rotation.y = yaw
 	char_label_back.rotation.y = yaw + PI
 
