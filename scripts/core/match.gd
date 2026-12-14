@@ -265,7 +265,8 @@ func _world_move() -> Vector3:
 	var b: Basis = _stick_basis
 	var right := Vector3(b.x.x, 0.0, b.x.z).normalized()
 	var fwd := Vector3(-b.z.x, 0.0, -b.z.z).normalized()
-	var move := right * _stick.x + fwd * _stick.y
+	# Screen space grows downwards, so a stick pushed up is negative on Y.
+	var move := right * _stick.x + fwd * (-_stick.y)
 	if move.length() > 1.0:
 		move = move.normalized()
 	return move

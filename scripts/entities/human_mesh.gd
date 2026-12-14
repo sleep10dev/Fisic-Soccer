@@ -22,7 +22,9 @@ const HAIR := 6
 const TRIM := 7
 const EYE := 8
 const SOLE := 9
-const SURFACE_COUNT := 10
+const LIP := 10
+const BROW := 11
+const SURFACE_COUNT := 12
 
 var joints := {}
 var st: Array[SurfaceTool] = []
@@ -217,7 +219,7 @@ func _sweep_z(slices: Array, weights: Array, surf: int) -> void:
 
 
 ## A limb: slices swept along the bone chain, weighted per slice.
-func _limb(slices: Array, weights: Array, surf: int) -> void:
+func _limb(slices: Array, weights: Array, surf: int, cap_start: bool = true, cap_end: bool = true) -> void:
 	var rings := []
 	for i in slices.size():
 		var s: Dictionary = slices[i]
@@ -228,7 +230,7 @@ func _limb(slices: Array, weights: Array, surf: int) -> void:
 		elif i > 0:
 			axis = center - (slices[i - 1]["c"] as Vector3)
 		rings.append(_ring(center, axis, float(s["rx"]), float(s.get("rz", s["rx"])), weights[i]))
-	_shell(rings, surf, surf, true, true)
+	_shell(rings, surf, surf, cap_start, cap_end)
 
 
 # ------------------------------------------------------------------ torso -----
@@ -258,7 +260,7 @@ func _build_torso() -> void:
 	_limb([
 		{"c": Vector3(0.0, 1.436, -0.004), "rx": 0.072, "rz": 0.064},
 		{"c": Vector3(0.0, 1.492, -0.008), "rx": 0.060, "rz": 0.056},
-		{"c": Vector3(0.0, 1.548, -0.012), "rx": 0.058, "rz": 0.056},
+		{"c": Vector3(0.0, 1.556, -0.012), "rx": 0.061, "rz": 0.058},
 	], [_blend("chest", "neck", 0.6), _blend("neck", "", 0.0), _blend("neck", "head", 0.35)], SKIN)
 
 	# Shorts: hip block plus the two fabric tubes the thighs hang from.
@@ -309,17 +311,25 @@ func _build_arms() -> void:
 			_blend(fore, hand, 0.3),
 		], SKIN)
 
+		# Fabric shoulder cap: a closed dome over the joint, so the sleeve never
+		# shows its own opening (which read as a bright disc on the shoulder).
+		_limb([
+			{"c": Vector3(shoulder.x, 1.432, 0.0), "rx": 0.058, "rz": 0.057},
+			{"c": Vector3(shoulder.x, 1.404, 0.0), "rx": 0.083, "rz": 0.081},
+			{"c": Vector3(shoulder.x, 1.372, 0.0), "rx": 0.080, "rz": 0.078},
+		], [_blend("chest", upper, 0.65), _blend("chest", upper, 0.25), _blend(upper, "", 0.0)], SHIRT_A, true, true)
+
 		if sleeve_long:
 			var cuff := Vector3(lerpf(elbow.x, wrist.x, 0.94), lerpf(elbow.y, wrist.y, 0.94), -0.008)
 			_limb([
-				{"c": Vector3(shoulder.x, 1.446, 0.0), "rx": 0.078, "rz": 0.076},
-				{"c": Vector3(shoulder.x, 1.400, 0.0), "rx": 0.082, "rz": 0.080},
+				{"c": Vector3(shoulder.x, 1.410, 0.0), "rx": 0.062, "rz": 0.061},
+				{"c": Vector3(shoulder.x, 1.412, 0.0), "rx": 0.081, "rz": 0.079},
 				{"c": Vector3(lerpf(shoulder.x, elbow.x, 0.45), lerpf(shoulder.y, elbow.y, 0.45), 0.0), "rx": 0.068, "rz": 0.066},
 				{"c": elbow, "rx": 0.054, "rz": 0.054},
 				{"c": Vector3(lerpf(elbow.x, wrist.x, 0.60), lerpf(elbow.y, wrist.y, 0.60), -0.012), "rx": 0.050, "rz": 0.048},
 				{"c": cuff, "rx": 0.036, "rz": 0.036},
 			], [_blend("chest", upper, 0.7), _blend("chest", upper, 0.2), _blend(upper, "", 0.0),
-				_blend(upper, fore, 0.5), _blend(fore, "", 0.0), _blend(fore, hand, 0.3)], SHIRT_A)
+				_blend(upper, fore, 0.5), _blend(fore, "", 0.0), _blend(fore, hand, 0.3)], SHIRT_A, true, true)
 			_limb([
 				{"c": cuff + Vector3(0.0, 0.014, 0.0), "rx": 0.038, "rz": 0.038},
 				{"c": cuff - Vector3(0.0, 0.012, 0.0), "rx": 0.037, "rz": 0.037},
@@ -327,11 +337,11 @@ func _build_arms() -> void:
 		else:
 			var hem := Vector3(lerpf(shoulder.x, elbow.x, 0.46), lerpf(shoulder.y, elbow.y, 0.46), -0.002)
 			_limb([
-				{"c": Vector3(shoulder.x, 1.446, 0.0), "rx": 0.080, "rz": 0.078},
-				{"c": Vector3(shoulder.x, 1.400, 0.0), "rx": 0.084, "rz": 0.082},
+				{"c": Vector3(shoulder.x, 1.410, 0.0), "rx": 0.064, "rz": 0.063},
+				{"c": Vector3(shoulder.x, 1.412, 0.0), "rx": 0.083, "rz": 0.081},
 				{"c": Vector3(lerpf(shoulder.x, elbow.x, 0.24), lerpf(shoulder.y, elbow.y, 0.24), 0.0), "rx": 0.072, "rz": 0.070},
 				{"c": hem, "rx": 0.062, "rz": 0.060},
-			], [_blend("chest", upper, 0.7), _blend("chest", upper, 0.25), _blend(upper, "", 0.0), _blend(upper, "", 0.0)], SHIRT_A)
+			], [_blend("chest", upper, 0.7), _blend("chest", upper, 0.25), _blend(upper, "", 0.0), _blend(upper, "", 0.0)], SHIRT_A, true, true)
 			_limb([
 				{"c": hem + Vector3(0.0, 0.012, 0.0), "rx": 0.064, "rz": 0.062},
 				{"c": hem - Vector3(0.0, 0.012, 0.0), "rx": 0.063, "rz": 0.061},
@@ -447,22 +457,24 @@ func _build_boots() -> void:
 			{"c": Vector3(x, 0.056, 0.130), "rx": 0.026, "ry": 0.007},
 		], [fw, fw, fw], TRIM)
 
+## The head is built from a skull profile of stacked rings, then the face parts
+## are placed against the front surface plane (z = cz + 0.083 on the eye line),
+## so eyes, brows, nose and mouth sit on the skin instead of floating inside it.
 func _build_head() -> void:
 	var head: Vector3 = joints.get("head", Vector3(0.0, 1.537, -0.014))
 	var cz: float = head.z
-	# Skull rows: jaw, cheekbone, eye line, temple, crown. Half-widths in metres
-	# for a 1.78 m player, so the head reads as roughly 1/7.5 of the body.
 	var rows := [
-		[1.552, 0.044, 0.050, 0.004],
-		[1.570, 0.058, 0.068, 0.006],
-		[1.592, 0.070, 0.080, 0.004],
-		[1.618, 0.076, 0.086, 0.002],
-		[1.646, 0.078, 0.088, 0.000],
-		[1.672, 0.078, 0.088, -0.002],
-		[1.698, 0.076, 0.084, -0.004],
-		[1.722, 0.070, 0.077, -0.008],
-		[1.748, 0.058, 0.064, -0.012],
-		[1.770, 0.034, 0.038, -0.014],
+		[1.545, 0.036, 0.044, 0.010],
+		[1.560, 0.052, 0.062, 0.008],
+		[1.580, 0.065, 0.076, 0.004],
+		[1.604, 0.072, 0.082, 0.000],
+		[1.632, 0.076, 0.086, -0.002],
+		[1.660, 0.077, 0.087, -0.004],
+		[1.688, 0.075, 0.085, -0.006],
+		[1.716, 0.070, 0.079, -0.010],
+		[1.744, 0.058, 0.066, -0.014],
+		[1.768, 0.036, 0.042, -0.018],
+		[1.780, 0.016, 0.020, -0.020],
 	]
 	var w_head := _blend("head", "", 0.0)
 	var w_base := _blend("neck", "head", 0.7)
@@ -472,71 +484,87 @@ func _build_head() -> void:
 			w_base if i == 0 else w_head))
 	_shell(rings, SKIN, SKIN, true, true)
 
-	# Chin and jaw, shallow enough to keep a jawline instead of a beak.
+	# Jaw and chin, shallow enough to keep a jawline instead of a beak.
 	_limb([
-		{"c": Vector3(0.0, 1.556, cz + 0.030), "rx": 0.036, "rz": 0.030},
-		{"c": Vector3(0.0, 1.576, cz + 0.042), "rx": 0.050, "rz": 0.040},
-		{"c": Vector3(0.0, 1.600, cz + 0.046), "rx": 0.058, "rz": 0.046},
+		{"c": Vector3(0.0, 1.560, cz + 0.028), "rx": 0.034, "rz": 0.026},
+		{"c": Vector3(0.0, 1.578, cz + 0.038), "rx": 0.048, "rz": 0.036},
+		{"c": Vector3(0.0, 1.600, cz + 0.042), "rx": 0.056, "rz": 0.042},
 	], [w_base, w_head, w_head], SKIN)
 
-	# The face sits on the skull surface, whose front is at cz + 0.088 on the eye
-	# line: every feature below is placed against that plane, not inside it.
-	# Nose: bridge, tip, nostril base.
+	# Nose: bridge, tip and nostril base.
 	_limb([
-		{"c": Vector3(0.0, 1.666, cz + 0.084), "rx": 0.008, "rz": 0.008},
-		{"c": Vector3(0.0, 1.646, cz + 0.100), "rx": 0.011, "rz": 0.010},
-		{"c": Vector3(0.0, 1.630, cz + 0.094), "rx": 0.009, "rz": 0.008},
+		{"c": Vector3(0.0, 1.674, cz + 0.076), "rx": 0.009, "rz": 0.007},
+		{"c": Vector3(0.0, 1.648, cz + 0.094), "rx": 0.010, "rz": 0.009},
+		{"c": Vector3(0.0, 1.628, cz + 0.088), "rx": 0.008, "rz": 0.007},
 	], [w_head, w_head, w_head], SKIN)
-	# Mouth line and a hint of lips.
 	_limb([
-		{"c": Vector3(0.0, 1.604, cz + 0.088), "rx": 0.019, "rz": 0.0025},
-		{"c": Vector3(0.0, 1.607, cz + 0.092), "rx": 0.017, "rz": 0.0025},
-	], [w_head, w_head], HAIR)
-	_limb([
-		{"c": Vector3(0.0, 1.598, cz + 0.086), "rx": 0.024, "rz": 0.005},
-		{"c": Vector3(0.0, 1.601, cz + 0.093), "rx": 0.021, "rz": 0.005},
+		{"c": Vector3(-0.014, 1.630, cz + 0.080), "rx": 0.006, "rz": 0.006},
+		{"c": Vector3(0.014, 1.630, cz + 0.080), "rx": 0.006, "rz": 0.006},
 	], [w_head, w_head], SKIN)
-	# Ears.
+	# Ears, sitting on the sides of the skull.
 	for s in [-1.0, 1.0]:
 		_limb([
-			{"c": Vector3(s * 0.072, 1.658, cz - 0.004), "rx": 0.008, "rz": 0.019},
-			{"c": Vector3(s * 0.082, 1.658, cz - 0.006), "rx": 0.006, "rz": 0.015},
+			{"c": Vector3(s * 0.074, 1.652, cz - 0.004), "rx": 0.007, "rz": 0.020},
+			{"c": Vector3(s * 0.084, 1.652, cz - 0.008), "rx": 0.005, "rz": 0.015},
 		], [w_head, w_head], SKIN)
-	# Face kept deliberately minimal: two small dark eyes set into the sockets and
-	# a thin mouth. Large painted features read as a mask at this polycount.
+
+	# Mouth: lips in a darker skin tone, with a slight upper lip.
+	_limb([
+		{"c": Vector3(0.0, 1.586, cz + 0.078), "rx": 0.019, "rz": 0.005},
+		{"c": Vector3(0.0, 1.590, cz + 0.084), "rx": 0.016, "rz": 0.004},
+	], [w_head, w_head], LIP)
+	_limb([
+		{"c": Vector3(0.0, 1.580, cz + 0.080), "rx": 0.017, "rz": 0.004},
+		{"c": Vector3(0.0, 1.583, cz + 0.085), "rx": 0.014, "rz": 0.003},
+	], [w_head, w_head], LIP)
+
+	# Eyes: a dark almond set into the socket. No painted eye white: at this
+	# polycount a white sclera reads as a mask band, not as an eye.
 	for s in [-1.0, 1.0]:
 		_limb([
-			{"c": Vector3(s * 0.033, 1.668, cz + 0.080), "rx": 0.010, "rz": 0.007},
-			{"c": Vector3(s * 0.033, 1.668, cz + 0.090), "rx": 0.008, "rz": 0.006},
+			{"c": Vector3(s * 0.030, 1.658, cz + 0.072), "rx": 0.013, "rz": 0.008},
+			{"c": Vector3(s * 0.030, 1.658, cz + 0.084), "rx": 0.011, "rz": 0.007},
 		], [w_head, w_head], EYE)
-	# Hair: a cap that follows the skull, a hairline at the brow and a short nape.
+		# Eyebrow, slightly lighter than the hair so it does not merge with the eye.
+		_limb([
+			{"c": Vector3(s * 0.038, 1.674, cz + 0.078), "rx": 0.014, "rz": 0.0035},
+			{"c": Vector3(s * 0.022, 1.677, cz + 0.083), "rx": 0.012, "rz": 0.003},
+		], [w_head, w_head], BROW)
+	# Hair: a cap that hugs the skull. Its front edge is pulled back a little so the
+	# hairline sits behind the forehead instead of floating in front of it, which is
+	# what made the brow read as a black band.
 	var cap := []
 	for i in range(6, rows.size()):
 		var y: float = rows[i][0] + 0.002
-		var rx: float = rows[i][1] + 0.008
-		var rz: float = rows[i][2] + 0.008
+		var rx: float = rows[i][1] + 0.007
+		var rz: float = rows[i][2] + 0.007
 		var z: float = cz + rows[i][3] - 0.002
 		if i == rows.size() - 1:
-			y = rows[i][0] + 0.006
-			rx = 0.028
-			rz = 0.032
-		cap.append(_ring(Vector3(0.0, y, z), Vector3.UP, rx, rz, w_head))
+			y = rows[i][0] + 0.004
+			rx = 0.020
+			rz = 0.024
+		var ring := _ring(Vector3(0.0, y, z), Vector3.UP, rx, rz, w_head)
+		if i <= 6:
+			var pts: PackedVector3Array = ring["pts"]
+			for k in pts.size():
+				if pts[k].z > cz + 0.040:
+					pts[k].z -= 0.016
+		cap.append(ring)
 	_shell(cap, HAIR, HAIR, false, true)
-	# Nape lock.
-	_limb([
-		{"c": Vector3(0.0, 1.712, cz - 0.070), "rx": 0.058, "rz": 0.018},
-		{"c": Vector3(0.0, 1.664, cz - 0.076), "rx": 0.050, "rz": 0.016},
-	], [w_head, w_head], HAIR)
 	for s in [-1.0, 1.0]:
 		_limb([
-			{"c": Vector3(s * 0.072, 1.700, cz - 0.008), "rx": 0.007, "rz": 0.022},
-			{"c": Vector3(s * 0.070, 1.668, cz - 0.006), "rx": 0.005, "rz": 0.016},
+			{"c": Vector3(s * 0.070, 1.700, cz - 0.006), "rx": 0.008, "rz": 0.024},
+			{"c": Vector3(s * 0.068, 1.664, cz - 0.004), "rx": 0.006, "rz": 0.018},
 		], [w_head, w_head], HAIR)
+	_limb([
+		{"c": Vector3(0.0, 1.716, cz - 0.062), "rx": 0.058, "rz": 0.020},
+		{"c": Vector3(0.0, 1.664, cz - 0.070), "rx": 0.050, "rz": 0.018},
+	], [w_head, w_head], HAIR)
 	if bool(look.get("beard", false)):
 		_limb([
-			{"c": Vector3(0.0, 1.552, cz + 0.018), "rx": 0.040, "rz": 0.042},
-			{"c": Vector3(0.0, 1.582, cz + 0.014), "rx": 0.070, "rz": 0.078},
-			{"c": Vector3(0.0, 1.612, cz + 0.008), "rx": 0.078, "rz": 0.086},
+			{"c": Vector3(0.0, 1.552, cz + 0.016), "rx": 0.036, "rz": 0.038},
+			{"c": Vector3(0.0, 1.578, cz + 0.012), "rx": 0.062, "rz": 0.070},
+			{"c": Vector3(0.0, 1.606, cz + 0.006), "rx": 0.072, "rz": 0.080},
 		], [w_base, w_head, w_head], HAIR)
 
 # -------------------------------------------------------------- assemble ------
@@ -554,7 +582,9 @@ func _commit(kit: Dictionary, variant: int) -> ArrayMesh:
 	mats[SOLE] = Characters.garment_material("boots", Color(0.09, 0.10, 0.11))
 	mats[HAIR] = Characters.hair_material(hair)
 	mats[EYE] = Characters.eye_material()
-	var names := ["skin", "shirt_a", "shirt_b", "shorts", "socks", "boots", "hair", "trim", "eye", "sole"]
+	mats[LIP] = Characters.lip_material(kit.get("skin", Color(0.72, 0.52, 0.38)))
+	mats[BROW] = Characters.brow_material(hair)
+	var names := ["skin", "shirt_a", "shirt_b", "shorts", "socks", "boots", "hair", "trim", "eye", "sole", "lip", "brow"]
 	var mesh := ArrayMesh.new()
 	mesh.resource_name = "footballer_%d" % variant
 	for i in SURFACE_COUNT:

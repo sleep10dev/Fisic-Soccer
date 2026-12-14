@@ -21,6 +21,8 @@ const DEFS := {
 }
 
 var stick_vec := Vector2.ZERO
+var stick_target := Vector2.ZERO
+var _last_stick_pos := Vector2.ZERO
 var edit_mode := false:
 	set(value):
 		edit_mode = value
@@ -54,6 +56,7 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_stick(delta)
 	if _charging:
 		_charge = minf(1.0, _charge + delta * 1.05)
 	for key in _press.keys():
@@ -158,13 +161,8 @@ func _handle_drag(index: int, pos: Vector2) -> void:
 			# Origin trails the finger so the stick keeps full range after a
 			# long swipe instead of sticking at the rim.
 			_stick_origin = pos - delta
-		var v := delta / radius
-		var dead := 0.14
-		if v.length() < dead:
-			v = Vector2.ZERO
-		else:
-			v = v.normalized() * ((v.length() - dead) / (1.0 - dead))
-		stick_vec = (v * Settings.stick_sensitivity).limit_length(1.0)
+		_last_stick_pos = pos
+		stick_target = _response(delta / radius)
 		return
 
 	var what: String = _touch_map.get(index, "")
@@ -186,6 +184,29 @@ func _handle_drag(index: int, pos: Vector2) -> void:
 			return
 
 
+## Progressive, 360-degree response: a radial dead zone, then a curve so small
+## tilts walk and full tilts sprint, without ever snapping to eight directions.
+func _response(raw: Vector2) -> Vector2:
+	var length := raw.length()
+	if length < 0.0001:
+		return Vector2.ZERO
+	var dead: float = clampf(Settings.stick_dead_zone, 0.0, 0.6)
+	var norm: float = clampf((length - dead) / maxf(0.0001, 1.0 - dead), 0.0, 1.0)
+	if norm <= 0.0:
+		return Vector2.ZERO
+	var shaped: float = pow(norm, clampf(Settings.stick_curve, 0.4, 3.0))
+	return (raw / length) * shaped * clampf(Settings.stick_sensitivity, 0.4, 2.0)
+
+
+## Instant while the finger moves, eased back to centre on release, so the player
+## does not stop dead the instant the thumb lifts.
+func _update_stick(delta: float) -> void:
+	if _stick_index >= 0:
+		stick_vec = stick_target
+	else:
+		stick_vec = stick_vec.move_toward(Vector2.ZERO, delta * 9.0)
+
+
 func _handle_touch_up(index: int) -> void:
 	if edit_mode:
 		_end_drag()
@@ -198,7 +219,7 @@ func _handle_touch_up(index: int) -> void:
 		if index == _stick_index:
 			_stick_index = -1
 			_stick_origin = Vector2.ZERO
-			stick_vec = Vector2.ZERO
+			stick_target = Vector2.ZERO
 		return
 	if what == "shoot" and index == _charging_touch:
 		_charging = false
@@ -292,7 +313,7 @@ func _draw() -> void:
 		var p2 := stick_center + Vector2(cos(a), sin(a)) * (stick_r * 0.9)
 		draw_line(p1, p2, Color(1, 1, 1, stick_alpha * 0.35), 1.5, true)
 
-	var knob := stick_center + stick_vec.normalized() * stick_r * 0.52 * minf(stick_vec.length(), 1.0) if stick_vec.length() > 0.01 else stick_center
+	var knob := stick_center + stick_vec * stick_r * 0.62
 	draw_circle(knob, stick_r * 0.42, Color(0.10, 0.92, 0.72, stick_alpha * 0.9))
 	draw_circle(knob, stick_r * 0.42, Color(1, 1, 1, stick_alpha * 0.15))
 	draw_arc(knob, stick_r * 0.42, 0, TAU, 32, Color(1, 1, 1, stick_alpha * 0.5), 1.5, true)

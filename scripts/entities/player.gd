@@ -70,6 +70,11 @@ var char_label_front: Label3D
 var char_label_back: Label3D
 var char_mesh: MeshInstance3D
 var _camera_fade := 1.0
+var _gait := 0.0
+var _accel := 0.0
+var _along := 0.0
+var _yaw_rate := 0.0
+var _last_yaw := 0.0
 var proc_visual: Node3D
 var speed_mult := 1.0
 var accel_mult := 1.0
@@ -395,6 +400,52 @@ func _apply_camera_fade() -> void:
 	for lbl in char_labels:
 		lbl.modulate.a = alpha
 
+
+
+## Additive athletic layer over the baked clips: forward drive from the real
+## acceleration, shoulder and hip counter-rotation with the stride, lean into
+## turns and a slow breath when standing. Angles stay small so the baked gait
+## still reads, but the body stops looking robotic.
+func _athletic_pose(delta: float, speed: float) -> void:
+	if char_skel == null:
+		return
+	var norm := clampf(speed / SPRINT_SPEED, 0.0, 1.0)
+	_gait += delta * (2.6 + speed * 1.55)
+	var along: float = velocity.dot(facing())
+	_accel = lerpf(_accel, (along - _along) / maxf(delta, 0.0001), delta * 8.0)
+	_along = along
+	var drive := clampf(_accel * 0.010, -0.10, 0.14)
+	var turn := wrapf(visual.rotation.y - _last_yaw, -PI, PI)
+	_last_yaw = visual.rotation.y
+	_yaw_rate = lerpf(_yaw_rate, turn / maxf(delta, 0.0001), delta * 10.0)
+	var roll := clampf(-_yaw_rate * 0.075, -0.15, 0.15)
+	var swing := sin(_gait)
+	var lean := 0.10 * norm + drive
+
+	_rotate_bone("spine", Vector3(lean * 0.55, swing * 0.05, roll * 0.5))
+	_rotate_bone("chest", Vector3(lean * 0.45, -swing * 0.08, roll * 0.5))
+	_rotate_bone("hips", Vector3(-lean * 0.20, swing * 0.06, roll * 0.25))
+	_rotate_bone("head", Vector3(-lean * 0.30, swing * 0.03, -roll * 0.30))
+
+	var arm := swing * (0.10 + 0.20 * norm)
+	_rotate_bone("upper_arm_l", Vector3(-arm, 0.0, 0.05 * norm))
+	_rotate_bone("upper_arm_r", Vector3(arm, 0.0, -0.05 * norm))
+	_rotate_bone("forearm_l", Vector3(maxf(0.0, -arm) * 0.55, 0.0, 0.0))
+	_rotate_bone("forearm_r", Vector3(maxf(0.0, arm) * 0.55, 0.0, 0.0))
+
+	if norm < 0.06:
+		var breathe := sin(_anim * 1.7) * 0.012
+		_rotate_bone("chest", Vector3(breathe, 0.0, 0.0))
+		_rotate_bone("upper_arm_l", Vector3(0.0, 0.0, -0.03))
+		_rotate_bone("upper_arm_r", Vector3(0.0, 0.0, 0.03))
+
+
+func _rotate_bone(bone_name: String, offset: Vector3) -> void:
+	var index := char_skel.find_bone(bone_name)
+	if index < 0:
+		return
+	var pose: Quaternion = char_skel.get_bone_pose_rotation(index)
+	char_skel.set_bone_pose_rotation(index, pose * Quaternion.from_euler(offset))
 
 func _update_character_anim(delta: float, speed: float) -> void:
 	if char_anim == null:
@@ -1161,6 +1212,7 @@ func _animate(delta: float, speed: float) -> void:
 	visual.rotation.z = lerpf(visual.rotation.z, target_rot.z, delta * blend)
 	visual.position.y = lerpf(visual.position.y, target_y, delta * (10.0 if state != St.GETUP else 7.0))
 	_update_character_anim(delta, speed)
+	_athletic_pose(delta, speed)
 	_update_shirt_numbers()
 
 	if marker.visible:

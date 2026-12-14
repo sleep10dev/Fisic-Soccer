@@ -47,6 +47,7 @@ var _cache := {}
 var _materials := {}
 var _weave: ImageTexture
 var _skin_grain: ImageTexture
+var _weave_relief: ImageTexture
 var _available := -1
 
 static var _fabric_shader: Shader
@@ -135,6 +136,7 @@ func garment_material(role: String, color: Color) -> ShaderMaterial:
 		mat.shader = _fabric_shader
 		var weave := _weave_texture()
 		mat.set_shader_parameter("weave_tex", weave)
+		mat.set_shader_parameter("relief_tex", weave_relief())
 		mat.set_shader_parameter("albedo", color)
 		match role:
 			"shirt_a", "shirt_b":
@@ -142,16 +144,19 @@ func garment_material(role: String, color: Color) -> ShaderMaterial:
 				mat.set_shader_parameter("weave_scale", 34.0)
 				mat.set_shader_parameter("weave_strength", 0.05)
 				mat.set_shader_parameter("sheen", 0.55)
+				mat.set_shader_parameter("relief", 0.38)
 			"shorts":
 				mat.set_shader_parameter("roughness", 0.46)
 				mat.set_shader_parameter("weave_scale", 26.0)
 				mat.set_shader_parameter("weave_strength", 0.035)
 				mat.set_shader_parameter("sheen", 0.72)
+				mat.set_shader_parameter("relief", 0.30)
 			"socks":
 				mat.set_shader_parameter("roughness", 0.84)
 				mat.set_shader_parameter("weave_scale", 60.0)
 				mat.set_shader_parameter("weave_strength", 0.09)
 				mat.set_shader_parameter("sheen", 0.18)
+				mat.set_shader_parameter("relief", 0.46)
 			"boots":
 				mat.set_shader_parameter("roughness", 0.24)
 				mat.set_shader_parameter("metallic", 0.08)
@@ -159,6 +164,7 @@ func garment_material(role: String, color: Color) -> ShaderMaterial:
 				mat.set_shader_parameter("weave_strength", 0.02)
 				mat.set_shader_parameter("sheen", 0.9)
 				mat.set_shader_parameter("warp_strength", 0.35)
+				mat.set_shader_parameter("relief", 0.22)
 			_:
 				mat.set_shader_parameter("roughness", 0.7)
 				mat.set_shader_parameter("weave_strength", 0.05)
@@ -213,7 +219,7 @@ func _weave_texture() -> ImageTexture:
 	if _weave != null:
 		return _weave
 	var size := 128
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	var height := Image.create(size, size, false, Image.FORMAT_RGB8)
 	for y in size:
 		for x in size:
 			var u := float(x) / float(size)
@@ -221,10 +227,36 @@ func _weave_texture() -> ImageTexture:
 			var warp: float = 0.5 + 0.5 * sin(u * TAU * 9.0)
 			var weft: float = 0.5 + 0.5 * sin(v * TAU * 9.0)
 			var value: float = 0.90 + 0.10 * (warp * 0.55 + weft * 0.45)
-			img.set_pixel(x, y, Color(value, value, value))
-	img.generate_mipmaps()
-	_weave = ImageTexture.create_from_image(img)
+			height.set_pixel(x, y, Color(value, value, value))
+	height.generate_mipmaps()
+	_weave = ImageTexture.create_from_image(height)
+	_weave_relief = _normal_from_height(height)
 	return _weave
+
+
+func weave_relief() -> ImageTexture:
+	if _weave == null:
+		_weave_texture()
+	return _weave_relief
+
+
+## Turns a height image into an object-space normal map, so the shader can light
+## the weave ridges without needing UVs or tangents.
+func _normal_from_height(height: Image) -> ImageTexture:
+	var img := height
+	var size := img.get_width()
+	var out := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var l: float = img.get_pixel((x - 1 + size) % size, y).r
+			var r: float = img.get_pixel((x + 1) % size, y).r
+			var u: float = img.get_pixel(x, (y - 1 + size) % size).r
+			var d: float = img.get_pixel(x, (y + 1) % size).r
+			var nx: float = (l - r) * 4.0
+			var ny: float = (u - d) * 4.0
+			out.set_pixel(x, y, Color(0.5 + nx * 0.5, 0.5 + ny * 0.5, 1.0))
+	out.generate_mipmaps()
+	return ImageTexture.create_from_image(out)
 
 func _tint_key(material: Material) -> String:
 	if material == null:
@@ -343,3 +375,28 @@ func cached_body(variant: int, kit: Dictionary) -> ArrayMesh:
 
 func store_body(variant: int, kit: Dictionary, mesh: ArrayMesh) -> void:
 	_bodies[_body_key(variant, kit)] = mesh
+
+
+## Lips: the same skin tone, darker and glossier so the mouth reads as a mouth
+## instead of a hair-coloured bar.
+func lip_material(skin: Color) -> StandardMaterial3D:
+	var cache_key := "lip" + skin.to_html(false)
+	if _materials.has(cache_key):
+		return _materials[cache_key]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = skin.darkened(0.35)
+	mat.roughness = 0.38
+	mat.metallic_specular = 0.55
+	_materials[cache_key] = mat
+	return mat
+
+
+func brow_material(hair: Color) -> StandardMaterial3D:
+	var cache_key := "brow" + hair.to_html(false)
+	if _materials.has(cache_key):
+		return _materials[cache_key]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = hair.lightened(0.18)
+	mat.roughness = 0.9
+	_materials[cache_key] = mat
+	return mat

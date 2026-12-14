@@ -6,6 +6,8 @@ const PATH := "user://settings.cfg"
 signal changed
 
 var stick_sensitivity: float = 1.0
+var stick_dead_zone: float = 0.09
+var stick_curve: float = 1.55
 var stick_size: float = 1.0
 var button_scale: float = 1.0
 var button_opacity: float = 0.82
@@ -50,6 +52,8 @@ func load_settings() -> void:
 		return
 	stick_sensitivity = cfg.get_value("controls", "sensitivity", stick_sensitivity)
 	stick_size = cfg.get_value("controls", "stick_size", stick_size)
+	stick_dead_zone = clampf(cfg.get_value("controls", "dead_zone", stick_dead_zone), 0.0, 0.45)
+	stick_curve = clampf(cfg.get_value("controls", "curve", stick_curve), 0.6, 2.6)
 	button_scale = cfg.get_value("controls", "button_scale", button_scale)
 	button_opacity = cfg.get_value("controls", "button_opacity", button_opacity)
 	vibration = cfg.get_value("controls", "vibration", vibration)
@@ -81,6 +85,8 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("controls", "sensitivity", stick_sensitivity)
 	cfg.set_value("controls", "stick_size", stick_size)
+	cfg.set_value("controls", "dead_zone", stick_dead_zone)
+	cfg.set_value("controls", "curve", stick_curve)
 	cfg.set_value("controls", "button_scale", button_scale)
 	cfg.set_value("controls", "button_opacity", button_opacity)
 	cfg.set_value("controls", "vibration", vibration)
